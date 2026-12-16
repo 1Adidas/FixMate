@@ -1,0 +1,155 @@
+========================================================================================
+             DANH SÁCH TÀI KHOẢN ĐĂNG NHẬP HỆ THỐNG REPAIRFLOW ERP
+========================================================================================
+- Địa chỉ đăng nhập Web : http://localhost:5173/login
+- Địa chỉ API Backend  : http://localhost:5000/api
+- Cổng tra cứu bảo hành : http://localhost:5173/tech/warranty-lookup
+========================================================================================
+
+----------------------------------------------------------------------------------------
+1. PHÂN QUYỀN: QUẢN TRỊ VIÊN HỆ THỐNG (ADMIN)
+   (Toàn quyền quản trị doanh thu, đơn hàng, kho linh kiện, KTV, khách hàng, RBAC, Chatbot)
+----------------------------------------------------------------------------------------
+[Tài khoản 1 - Admin Tổng]
+- Họ và tên    : Trần Quản Trị
+- Email        : admin@repairsystem.vn
+- Mật khẩu     : Admin@123
+- Số điện thoại: 0901234567
+- Quyền hạn    : Toàn quyền truy cập (/admin/*)
+
+[Tài khoản 2 - Quản lý Chi nhánh]
+- Họ và tên    : Lê Thị Mai
+- Email        : quanly@repairsystem.vn
+- Mật khẩu     : Admin@123
+- Số điện thoại: 0908889900
+- Quyền hạn    : Quản lý điều phối đơn và nhân sự (/admin/*)
+
+----------------------------------------------------------------------------------------
+2. PHÂN QUYỀN: KỸ THUẬT VIÊN SỬA CHỮA (TECHNICIAN)
+   (Tiếp nhận máy tại quầy, xử lý ca sửa, cập nhật linh kiện, nghiệm thu KCS, tra kho)
+----------------------------------------------------------------------------------------
+[KTV 1 - Trưởng nhóm Apple]
+- Họ và tên    : Nguyễn Văn Kỹ Thuật
+- Email        : kythuat1@repairsystem.vn
+- Mật khẩu     : Tech@123
+- Số điện thoại: 0912000000
+- Chuyên môn   : iPhone, iPad, Apple Watch, MacBook
+
+[KTV 2 - Chuyên viên Android]
+- Họ và tên    : Trần Thị Kỹ Thuật
+- Email        : kythuat2@repairsystem.vn
+- Mật khẩu     : Tech@123
+- Số điện thoại: 0923456789
+- Chuyên môn   : Samsung, Xiaomi, Oppo, Vivo
+
+[KTV 3 - Chuyên viên Laptop & PC]
+- Họ và tên    : Lê Hoàng Nam
+- Email        : kythuat3@repairsystem.vn
+- Mật khẩu     : Tech@123
+- Số điện thoại: 0931223344
+- Chuyên môn   : Dell, HP, Lenovo, Asus, phần cứng & Mainboard
+
+[KTV 4 - Chuyên viên Màn hình & Ép kính]
+- Họ và tên    : Vũ Minh Tuấn
+- Email        : kythuat4@repairsystem.vn
+- Mật khẩu     : Tech@123
+- Số điện thoại: 0942334455
+- Chuyên môn   : Ép kính, thay màn hình OLED/AMOLED, bóc tách chân cáp
+
+----------------------------------------------------------------------------------------
+3. PHÂN QUYỀN: KHÁCH HÀNG (CUSTOMER)
+   (Theo dõi tiến độ đơn sửa chữa, hồ sơ thiết bị, lịch sử bảo hành & đánh giá)
+----------------------------------------------------------------------------------------
+[Khách hàng 1]
+- Họ và tên    : Lê Văn Khách Hàng
+- Email        : khachhang1@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0934567890
+- Địa chỉ      : 123 Nguyễn Trãi, Q.1, TP.HCM
+
+[Khách hàng 2]
+- Họ và tên    : Phạm Thị Thu
+- Email        : phamthu@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0945678901
+- Địa chỉ      : 456 Lê Lợi, Q.3, TP.HCM
+
+[Khách hàng 3]
+- Họ và tên    : Trịnh Thu Thảo
+- Email        : thuthao@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0987654321
+- Thiết bị sửa : Apple iPhone 14 Pro Max (#RP-20260917-4126)
+
+[Khách hàng 4]
+- Họ và tên    : Lê Anh Tuấn
+- Email        : tuan.le@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0903112233
+- Thiết bị sửa : Apple iPhone 13 (#RP-20260917-1015 - Còn BH 181 ngày)
+
+[Khách hàng 5]
+- Họ và tên    : Trần Lan Hương
+- Email        : huong.tran@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0978223344
+- Thiết bị sửa : Dell XPS 15 9520 (#RP-20260917-1016)
+
+[Khách hàng 6]
+- Họ và tên    : Vũ Quang Huy
+- Email        : quang.huy@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0918776655
+- Thiết bị sửa : Xiaomi 13 Pro (#RP-20260917-1017)
+
+[Khách hàng 7]
+- Họ và tên    : Ngô Thanh Hằng
+- Email        : thanh.hang@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0938445566
+- Thiết bị sửa : Apple iPhone 14 Pro (#RP-20260917-1018)
+
+[Khách hàng 8]
+- Họ và tên    : Bùi Minh Khôi
+- Email        : minh.khoi@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0909556677
+- Thiết bị sửa : Apple Watch Ultra 2 (#RP-20260917-1019)
+
+[Khách hàng 9]
+- Họ và tên    : Võ Ngọc Bích
+- Email        : ngoc.bich@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0988119922
+- Thiết bị sửa : iPad Pro M2 (#RP-20260917-1020)
+
+[Khách hàng 10]
+- Họ và tên    : Phạm Minh Tuấn
+- Email        : minhtuan@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0918889999
+- Thiết bị sửa : Khách hàng thân thiết VIP
+
+[Khách hàng 11]
+- Họ và tên    : Nguyễn Hoàng Đức
+- Email        : hoangduc@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0912888999
+
+[Khách hàng 12]
+- Họ và tên    : Đỗ Mai Anh
+- Email        : mai.anh@gmail.com
+- Mật khẩu     : Cust@123
+- Số điện thoại: 0987654320
+
+========================================================================================
+GHI CHÚ HỆ THỐNG:
+- Sau khi đăng nhập, hệ thống sẽ tự động điều hướng:
+  + Tài khoản Admin      -> /admin (Bảng điều khiển Quản trị)
+  + Tài khoản Technician -> /tech/tasks (Bàn làm việc Kỹ thuật)
+  + Tài khoản Customer   -> /tracking hoặc cổng thông tin khách hàng
+- Mật khẩu mặc định:
+  + Nhóm Admin      : Admin@123
+  + Nhóm Technician : Tech@123
+  + Nhóm Customer   : Cust@123
+========================================================================================

@@ -1,0 +1,440 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-white text-gray-800 antialiased selection:bg-blue-600 selection:text-white;
+    font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  select:focus,
+  select:focus-visible,
+  button:focus,
+  button:focus-visible,
+  a:focus,
+  a:focus-visible {
+    outline: none;
+  }
+}
+
+/* Minimalist Clean Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
+}
+
+/* =========================================================
+   ADMIN/TECH ERP UI — Mật độ thông tin cao, phẳng
+========================================================= */
+
+/* Flat Card */
+.flat-card {
+  @apply bg-white border border-slate-200/90 rounded-xl shadow-[0_1px_2px_0_rgba(15,23,42,0.03)];
+}
+
+.flat-table th {
+  @apply bg-slate-50/95 text-slate-600 font-bold text-[11px] uppercase tracking-wider border-b border-slate-200 px-3.5 py-2.5 text-left whitespace-nowrap;
+}
+
+.flat-table td {
+  @apply border-b border-slate-100/90 px-3.5 py-3 text-xs text-slate-700;
+}
+
+/* Chuẩn POS/ERP Việt Nam — Sắc nét, chiều sâu tinh tế */
+.pos-card {
+  @apply bg-white border border-slate-200/85 rounded-2xl p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04),0_1px_2px_-1px_rgba(15,23,42,0.03)] transition-all duration-200;
+}
+
+.pos-header {
+  @apply flex items-center justify-between flex-wrap gap-2.5 pb-3 border-b border-slate-200/70 mb-3;
+}
+
+.pos-section-title {
+  @apply text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 pb-2 border-b border-slate-100 mb-2.5;
+}
+
+.micro-chip {
+  @apply px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all duration-150 select-none cursor-pointer;
+}
+
+.micro-chip-default {
+  @apply bg-slate-50/90 border-slate-200/90 text-slate-600 hover:bg-white hover:text-slate-900 hover:border-blue-300 hover:shadow-xs;
+}
+
+.micro-chip-active {
+  @apply bg-blue-600 border-blue-600 text-white font-semibold shadow-xs shadow-blue-600/20;
+}
+
+.micro-chip-amber-active {
+  @apply bg-amber-500 border-amber-500 text-white font-semibold shadow-xs shadow-amber-500/20;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   DYNAMIC BACKGROUNDS & PATTERNS (Chống nền 1 màu đơn điệu)
+========================================================= */
+.bg-subtle-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-subtle-dots {
+  background-image: radial-gradient(rgba(59, 130, 246, 0.08) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+.bg-gradient-mesh {
+  background: radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.05) 0px, transparent 50%),
+              radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
+              radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.04) 0px, transparent 50%),
+              #f8fafc;
+}
+
+.bg-dark-mesh {
+  background: radial-gradient(at 20% 0%, rgba(30, 58, 138, 0.25) 0px, transparent 50%),
+              radial-gradient(at 80% 100%, rgba(79, 70, 229, 0.2) 0px, transparent 50%),
+              #090d16;
+}
+
+/* =========================================================
+   MICRO-ANIMATIONS & INTERACTION EFFECTS (Hiệu ứng sinh động)
+========================================================= */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.05); }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.animate-float {
+  animation: floatSlow 4s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+
+.btn-shimmer:hover::after {
+  animation: shimmer 1.2s ease-in-out;
+}
+
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08);
+}
+.hover-lift:active {
+  transform: scale(0.99);
+}
+
+.card-interactive {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+  will-change: transform;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -3px rgba(0, 0, 0, 0.09);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+.card-interactive:active {
+  transform: scale(0.995);
+}
+
+.glass-card {
+  @apply bg-white/85 backdrop-blur-md border border-white/60 shadow-xs;
+}
+
+.voucher-card {
+  @apply bg-white rounded-2xl border-2 border-dashed border-slate-300 p-6 relative overflow-hidden;
+}
+
+.badge-glow {
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.35);
+}
+
+/* =========================================================
+   REFINED TYPOGRAPHY SCALE (Chữ vừa vặn, không quá to, không spam đậm)
+========================================================= */
+.heading-page {
+  @apply text-xl sm:text-2xl font-bold tracking-tight text-slate-900;
+}
+
+.heading-section {
+  @apply text-base sm:text-lg font-bold tracking-tight text-slate-900;
+}
+
+.heading-card {
+  @apply text-sm font-semibold text-slate-800;
+}
+
+.text-meta {
+  @apply text-xs text-slate-500 font-normal;
+}
+
+.text-body-clean {
+  @apply text-xs sm:text-[13px] text-slate-600 leading-relaxed font-normal;
+}
+
+/* =========================================================
+   PUBLIC & CUSTOMER PORTAL — Minimalist Flat UI Utilities
+   Phong cách: Phẳng, sạch, không viền border rối mắt, chuẩn VN
+========================================================= */
+
+/* Thẻ phẳng không viền, đổ bóng siêu nhẹ thanh thoát */
+.cust-card {
+  @apply bg-white rounded-2xl shadow-[0_1px_3px_0_rgba(0,0,0,0.04)] overflow-hidden transition-all duration-200;
+}
+
+.cust-card-hover {
+  @apply hover:shadow-[0_4px_16px_-2px_rgba(0,0,0,0.08)] hover:-translate-y-0.5;
+}
+
+/* Thẻ nền phẳng mờ tông nhạt */
+.cust-subtle-card {
+  @apply bg-slate-50/80 rounded-xl p-4 transition-colors;
+}
+
+/* Ô nhập liệu phẳng, không viền cứng, đổi màu êm dịu khi focus */
+.cust-input {
+  @apply w-full bg-slate-50 text-slate-800 placeholder-slate-400 text-sm rounded-xl px-3.5 py-2.5 transition-colors duration-150 focus:bg-white focus:ring-2 focus:ring-blue-500/20 border-0 outline-none;
+}
+
+/* Chip/Badge phẳng nhỏ gọn, không viền */
+.cust-pill {
+  @apply inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full;
+}
+
+/* Phân cách phẳng siêu mảnh */
+.cust-divider {
+  @apply border-t border-slate-100/90;
+}
+
+/* Clean card: shadow nhẹ, không border cứng */
+.pub-card {
+  @apply bg-white rounded-2xl shadow-[0_1px_3px_0_rgba(0,0,0,0.04)] overflow-hidden;
+}
+
+/* Card hover lift animation */
+.pub-card-hover {
+  @apply transition-all duration-300 hover:shadow-[0_6px_20px_-3px_rgba(0,0,0,0.08)] hover:-translate-y-0.5;
+}
+
+/* Section heading chuẩn */
+.pub-heading {
+  @apply text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900;
+}
+
+.pub-subheading {
+  @apply text-sm text-slate-500 leading-relaxed font-normal;
+}
+
+/* Eyebrow label trên tiêu đề */
+.pub-eyebrow {
+  @apply text-xs font-bold uppercase tracking-wider text-blue-600;
+}
+
+/* Tag/Badge nhỏ gọn — không border */
+.pub-tag {
+  @apply inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-md;
+}
+
+/* Transition mượt cho image zoom */
+.img-zoom {
+  @apply overflow-hidden;
+}
+.img-zoom img {
+  @apply transition-transform duration-500 group-hover:scale-105;
+}
+
+/* Section divider pill — cleaner than bordered badges */
+.pub-pill {
+  @apply inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full;
+}
+
+/* Section backgrounds — alternating for visual rhythm */
+.section-light {
+  @apply bg-white;
+}
+
+.section-muted {
+  @apply bg-gray-50;
+}
+
+.section-dark {
+  @apply bg-gray-900;
+}
+
+/* Smooth appear animation */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.45s ease-out both;
+}
+
+/* Icon container presets */
+.icon-box-blue  { @apply w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0; }
+.icon-box-green { @apply w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0; }
+.icon-box-orange{ @apply w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0; }
+.icon-box-violet{ @apply w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0; }
+
+/* =========================================================
+   IN PHIẾU CHUYÊN DỤNG (PRINT STYLES)
+   Đảm bảo khi in chỉ in nội dung phiếu, ẩn sạch giao diện web
+========================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 12mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ẩn toàn bộ header, sidebar, navbar, footer, buttons của website */
+  header,
+  aside,
+  nav,
+  footer,
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Ẩn toàn bộ phần tử thuộc layout web khi in */
+  #root > div > aside,
+  #root > div > div > header,
+  #root > div > div > main > div:not(:has(#printable-voucher)) {
+    display: none !important;
+  }
+
+  /* Đảm bảo phiếu in hiển thị trọn vẹn và sắc nét */
+  #printable-voucher {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
+
+/* ==========================================================================
+   TỐI ƯU HIỆU NĂNG FOCUS & CLICK — KHÔNG GIẬT LAG, KHÔNG OUTLINE XẤU
+   Nhắm trực tiếp vào các form controls cụ thể, loại bỏ hoàn toàn *:focus-within
+   và universal selector để loại bỏ 100% hiện tượng khựng lag khi click/focus.
+   ========================================================================== */
+input,
+textarea,
+select,
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+

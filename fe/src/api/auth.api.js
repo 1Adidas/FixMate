@@ -1,0 +1,14 @@
+import api from './client';
+
+export const authApi = {
+  login: (email, password) => api.post('/auth/login', { email, password }),
+  getProfile: () => api.get('/auth/profile'),
+  updateProfile: (data) => api.put('/auth/profile', data),
+  changePassword: (current_password, new_password, confirm_password) =>
+    api.post('/auth/change-password', {
+      current_password,
+      new_password,
+      confirm_password: confirm_password || new_password,
+    }),
+  logout: () => api.post('/auth/logout').catch(() => {}),
+};
