@@ -45,9 +45,15 @@ async function proxyToAI(req, res, targetPath, method = 'POST', body = null, { i
 
   return new Promise((resolve) => {
     const protocol = url.protocol === 'https:' ? https : http;
+    const clientIp =
+      req.headers?.['cf-connecting-ip'] ||
+      (typeof req.headers?.['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : '') ||
+      req.ip ||
+      '';
     const headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      ...(clientIp ? { 'X-Forwarded-For': String(clientIp) } : {}),
     };
     if (isAdmin) {
       const adminKey = getAIAdminKey();

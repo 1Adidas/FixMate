@@ -13,8 +13,11 @@
 const MAX_STORE_KEYS = 5000;
 
 const getClientIp = (req) => {
-  const raw = req.ip || req.socket?.remoteAddress || 'unknown';
-  return String(raw).replace(/^::ffff:/, '');
+  const cfIp = req.headers?.['cf-connecting-ip'];
+  const xff = req.headers?.['x-forwarded-for'];
+  const firstXff = typeof xff === 'string' ? xff.split(',')[0].trim() : '';
+  const raw = cfIp || firstXff || req.ip || req.socket?.remoteAddress || 'unknown';
+  return String(raw).trim().replace(/^::ffff:/, '');
 };
 
 const createRateLimiter = ({

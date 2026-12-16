@@ -41,7 +41,9 @@ _chat_rate_store: dict = {}
 
 
 def check_ai_chat_rate_limit(http_req: Request):
-    client_ip = (http_req.client.host if http_req.client else "unknown")
+    cf_ip = http_req.headers.get("cf-connecting-ip")
+    xff = http_req.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = cf_ip or xff or (http_req.client.host if http_req.client else "unknown")
     now = time.time()
     cutoff = now - AI_CHAT_WINDOW_SEC
     dq = _chat_rate_store.get(client_ip)
