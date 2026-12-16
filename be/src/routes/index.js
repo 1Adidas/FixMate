@@ -7,6 +7,10 @@
  */
 
 const router = require('express').Router();
+const { globalApiLimiter, aiChatLimiter } = require('../middlewares/rateLimit.middleware');
+
+// Áp dụng giới hạn tần suất toàn cục cho toàn bộ /api/* (chống flood/spam)
+router.use(globalApiLimiter);
 
 // Auth
 router.use('/auth',           require('./auth.routes'));
@@ -50,13 +54,12 @@ router.use('/upload',            require('./upload.routes'));
 router.use('/notifications',     require('./notification.routes'));
 
 // Chatbot (Webhook, Direct & Knowledge Base Management)
-router.use('/webhook',           require('./chatbot.routes'));
-router.use('/chatbot',           require('./chatbot.routes'));
+router.use('/webhook',           aiChatLimiter, require('./chatbot.routes'));
+router.use('/chatbot',           aiChatLimiter, require('./chatbot.routes'));
 router.use('/chatbot-knowledge', require('./chatbotKnowledge.routes'));
 
-// Public AI Chat Widget (Customer-facing, no auth required)
-// TODO: Add rate limiting before production
-router.use('/chat',              require('./chat.routes'));
+// Public AI Chat Widget (Customer-facing, rate-limited)
+router.use('/chat',              aiChatLimiter, require('./chat.routes'));
 
 // AI Service Proxy (RAG + Agent - Python FastAPI)
 router.use('/ai',                require('./ai.routes'));

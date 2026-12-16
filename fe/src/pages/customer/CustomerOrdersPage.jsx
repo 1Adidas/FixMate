@@ -61,13 +61,26 @@ export const CustomerOrdersPage = () => {
     }
   });
 
-  const handleApproveQuotation = (orderId) => {
-    const updated = [...approvedQuotations, orderId];
-    setApprovedQuotations(updated);
+  const [approvingQuoteId, setApprovingQuoteId] = useState(null);
+
+  const handleApproveQuotation = async (orderId) => {
+    if (approvingQuoteId === orderId) return;
+    setApprovingQuoteId(orderId);
     try {
-      localStorage.setItem('approved_customer_quotations', JSON.stringify(updated));
-    } catch {}
-    toast.success('Đã xác nhận duyệt báo giá! Kỹ thuật viên sẽ tiến hành sửa chữa ngay.');
+      await ordersApi.confirmQuote(orderId, { decision: 'approved' });
+      const updated = approvedQuotations.includes(orderId)
+        ? approvedQuotations
+        : [...approvedQuotations, orderId];
+      setApprovedQuotations(updated);
+      try {
+        localStorage.setItem('approved_customer_quotations', JSON.stringify(updated));
+      } catch {}
+      toast.success('Đã xác nhận duyệt báo giá & gửi thông báo tới kỹ thuật viên!');
+    } catch (err) {
+      toast.error(err.message || 'Không thể xác nhận báo giá. Vui lòng thử lại.');
+    } finally {
+      setApprovingQuoteId(null);
+    }
   };
 
   // View mode and pagination state

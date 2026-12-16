@@ -107,6 +107,57 @@ const createTestNotification = async (req, res, next) => {
   }
 };
 
+const createSupportRequest = async (req, res, next) => {
+  try {
+    const subject = String(req.body?.subject || '').trim();
+    const category = String(req.body?.category || 'warranty').trim();
+    const orderCode = String(req.body?.order_code || '').trim().toUpperCase();
+    const message = String(req.body?.message || '').trim();
+
+    if (!subject || subject.length < 3) {
+      const err = new Error('Vui lòng nhập tiêu đề yêu cầu (tối thiểu 3 ký tự)');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!message || message.length < 10) {
+      const err = new Error('Vui lòng mô tả chi tiết vấn đề cần hỗ trợ (tối thiểu 10 ký tự)');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const categoryLabels = {
+      warranty: 'Khiếu nại / Bảo hành',
+      quote: 'Thắc mắc báo giá',
+      order: 'Hỗ trợ đơn hàng',
+      other: 'Hỗ trợ khác',
+    };
+    const catLabel = categoryLabels[category] || 'Hỗ trợ khách hàng';
+    const senderName = req.user.full_name || req.user.email || `Khách #${req.user.id}`;
+
+    const adminNotif = await notifService.createNotification({
+      userId: null,
+      role: 'admin',
+      title: `[${catLabel}] ${subject}`,
+      message: `Khách hàng ${senderName}${req.user.phone ? ` (${req.user.phone})` : ''}${orderCode ? ` • Mã đơn: ${orderCode}` : ''} gửi yêu cầu: ${message}`,
+      type: 'system',
+      link: '/admin/orders',
+    });
+
+    await notifService.createNotification({
+      userId: req.user.id,
+      role: 'customer',
+      title: `Đã tiếp nhận yêu cầu: ${subject}`,
+      message: `FixMate đã ghi nhận yêu cầu "${subject}"${orderCode ? ` cho đơn ${orderCode}` : ''}. Bộ phận CSKH & Kỹ thuật sẽ phản hồi trong thời gian sớm nhất.`,
+      type: 'system',
+      link: '/customer/orders',
+    }).catch(() => {});
+
+    return createdResponse(res, 'Gửi yêu cầu hỗ trợ / khiếu nại bảo hành thành công', adminNotif);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getNotifications,
   getUnreadCount,
@@ -115,4 +166,5 @@ module.exports = {
   markAllAsRead,
   deleteNotification,
   createTestNotification,
+  createSupportRequest,
 };

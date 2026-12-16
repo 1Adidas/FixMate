@@ -53,7 +53,7 @@ export const RoleGuard = ({ allowedRoles = [], fallbackPath = null }) => {
           Tài khoản của bạn ({role}) không có quyền truy cập vào phân hệ này.
         </p>
         <button
-          onClick={() => navigate(role === 'Admin' ? '/admin' : '/tech/tasks', { replace: true })}
+          onClick={() => navigate(role === 'Admin' ? '/admin' : role === 'Technician' ? '/tech/tasks' : '/customer', { replace: true })}
           className="mt-6 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
         >
           Trở về trang được cấp phép

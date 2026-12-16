@@ -1488,9 +1488,7 @@ INSERT INTO `permissions` (`id`, `permission_name`, `description`) VALUES
 (11, 'spare_parts:manage', 'Quản lý tồn kho & nhập xuất linh kiện'),
 (12, 'reviews:view', 'Xem và phản hồi đánh giá khách hàng'),
 (13, 'reviews:create', 'Gửi đánh giá chất lượng sửa chữa'),
-(14, 'chatbot:manage', 'Huấn luyện dữ liệu tri thức AI Chatbot'),
-(15, 'test:permission_1789566351896', 'Quyền thử nghiệm hệ thống'),
-(16, 'test:permission_1789566482109', 'Quyền thử nghiệm hệ thống');
+(14, 'chatbot:manage', 'Huấn luyện dữ liệu tri thức AI Chatbot');
 
 -- --------------------------------------------------------
 

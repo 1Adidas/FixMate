@@ -33,6 +33,8 @@ const UsersManagementPage = lazy(() => import('../pages/admin/UsersManagementPag
 const ChatbotPage = lazy(() => import('../pages/admin/ChatbotPage'));
 const SystemSettingsPage = lazy(() => import('../pages/admin/SystemSettingsPage'));
 const AIKnowledgePage = lazy(() => import('../pages/admin/AIKnowledgePage'));
+const SystemLogsPage = lazy(() => import('../pages/admin/SystemLogsPage'));
+const CustomerSupportPage = lazy(() => import('../pages/customer/CustomerSupportPage'));
 
 // Technician Pages (lazy loaded - isolated from customer bundle)
 const MyTasksPage = lazy(() => import('../pages/technician/MyTasksPage'));
@@ -113,6 +115,7 @@ export const AppRoutes = () => {
               <Route path="chatbot" element={<ChatbotPage />} />
               <Route path="ai-knowledge" element={<AIKnowledgePage />} />
               <Route path="settings" element={<SystemSettingsPage />} />
+              <Route path="logs" element={<SystemLogsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
             </Route>
           </Route>
@@ -144,7 +147,7 @@ export const AppRoutes = () => {
               <Route path="notifications" element={<NotificationsPage />} />
               {/* Redirect legacy / redundant customer routes */}
               <Route path="services" element={<Navigate to="/services" replace />} />
-              <Route path="support" element={<Navigate to="/customer/settings" replace />} />
+              <Route path="support" element={<CustomerSupportPage />} />
             </Route>
           </Route>
         </Route>

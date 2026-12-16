@@ -17,6 +17,7 @@ const path = require('path');
 const jwt = require('jsonwebtoken');
 const jwtConfig = require('../config/jwt');
 const { verifyToken, checkRole } = require('../middlewares/auth.middleware');
+const { aiChatLimiter } = require('../middlewares/rateLimit.middleware');
 
 const getAIServiceUrl = () => process.env.AI_SERVICE_URL || 'http://localhost:8000';
 const getAIAdminKey = () => (process.env.AI_INTERNAL_API_KEY || '').trim();
@@ -215,7 +216,7 @@ async function proxyMultipartUploadToAI(req, res) {
 }
 
 // ─── PUBLIC: POST /api/ai/chat ────────────────────────────────────────────────
-router.post('/chat', async (req, res) => {
+router.post('/chat', aiChatLimiter, async (req, res) => {
   try {
     const { message, session_id, sessionId, history = [] } = req.body;
     const effectiveSessionId = session_id || sessionId;

@@ -5,7 +5,9 @@ import {
   ShieldCheck, RefreshCw, AlertCircle, ChevronRight, HelpCircle
 } from 'lucide-react';
 import { chatbotApi } from '../../api/chatbot.api';
+import { notificationsApi } from '../../api/notifications.api';
 import { useAuth } from '../../context/AuthContext';
+import toast from 'react-hot-toast';
 
 export const CustomerSupportPage = () => {
   const { user } = useAuth();
@@ -19,7 +21,37 @@ export const CustomerSupportPage = () => {
   ]);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ticketForm, setTicketForm] = useState({
+    category: 'warranty',
+    order_code: '',
+    subject: '',
+    message: '',
+  });
+  const [submittingTicket, setSubmittingTicket] = useState(false);
   const messagesEndRef = useRef(null);
+
+  const handleSubmitTicket = async (e) => {
+    e.preventDefault();
+    if (submittingTicket) return;
+    if (ticketForm.subject.trim().length < 3) {
+      toast.error('Vui lòng nhập tiêu đề yêu cầu (tối thiểu 3 ký tự)');
+      return;
+    }
+    if (ticketForm.message.trim().length < 10) {
+      toast.error('Vui lòng mô tả chi tiết vấn đề (tối thiểu 10 ký tự)');
+      return;
+    }
+    setSubmittingTicket(true);
+    try {
+      await notificationsApi.createSupportRequest(ticketForm);
+      toast.success('Đã gửi yêu cầu hỗ trợ / bảo hành tới quản trị viên!');
+      setTicketForm({ category: 'warranty', order_code: '', subject: '', message: '' });
+    } catch (err) {
+      toast.error(err.message || 'Không thể gửi yêu cầu hỗ trợ');
+    } finally {
+      setSubmittingTicket(false);
+    }
+  };
 
   // Generate or get session ID
   const [sessionId] = useState(() => {
@@ -263,6 +295,63 @@ export const CustomerSupportPage = () => {
 
         {/* Support Channels & Info */}
         <div className="lg:col-span-4 space-y-4">
+          {/* Gửi yêu cầu hỗ trợ / khiếu nại bảo hành (PB30) */}
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <AlertCircle className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-900 text-sm">Gửi yêu cầu hỗ trợ / Bảo hành</h4>
+                <p className="text-[11px] text-slate-500">Chuyển trực tiếp tới Quản trị viên & CSKH</p>
+              </div>
+            </div>
+            <form onSubmit={handleSubmitTicket} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={ticketForm.category}
+                  onChange={(e) => setTicketForm({ ...ticketForm, category: e.target.value })}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="warranty">Khiếu nại / Bảo hành</option>
+                  <option value="order">Hỗ trợ đơn hàng</option>
+                  <option value="quote">Thắc mắc báo giá</option>
+                  <option value="other">Yêu cầu khác</option>
+                </select>
+                <input
+                  type="text"
+                  value={ticketForm.order_code}
+                  onChange={(e) => setTicketForm({ ...ticketForm, order_code: e.target.value })}
+                  placeholder="Mã đơn (nếu có)"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <input
+                type="text"
+                required
+                value={ticketForm.subject}
+                onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })}
+                placeholder="Tiêu đề (VD: Máy còn bảo hành bị sọc màn...)"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"
+              />
+              <textarea
+                rows={3}
+                required
+                value={ticketForm.message}
+                onChange={(e) => setTicketForm({ ...ticketForm, message: e.target.value })}
+                placeholder="Mô tả chi tiết tình trạng thiết bị hoặc yêu cầu hỗ trợ..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none"
+              />
+              <button
+                type="submit"
+                disabled={submittingTicket}
+                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                {submittingTicket ? 'Đang gửi yêu cầu...' : 'Gửi Yêu Cầu Hỗ Trợ'}
+              </button>
+            </form>
+          </div>
+
           {/* Hotline Card */}
           <div
             style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)' }}

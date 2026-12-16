@@ -8,6 +8,7 @@ export const notificationsApi = {
   markAllAsRead: () => api.patch('/notifications/read-all'),
   deleteNotification: (id) => api.delete(`/notifications/${id}`),
   sendTestNotification: (data) => api.post('/notifications/test', data),
+  createSupportRequest: (data) => api.post('/notifications/support-request', data),
 };
 
 export default notificationsApi;

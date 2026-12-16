@@ -40,6 +40,8 @@ export const ordersApi = {
     api.get(`/orders/${id}/ai-dispatch`),
   aiDispatchOrder: (id, data = {}) =>
     api.post(`/orders/${id}/ai-dispatch`, data),
+  confirmQuote: (id, data = {}) =>
+    api.post(`/orders/${id}/confirm-quote`, data),
 };
 
 

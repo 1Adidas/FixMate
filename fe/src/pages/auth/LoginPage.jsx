@@ -34,6 +34,33 @@ export const LoginPage = ({ initialMode = 'login' }) => {
   const [address, setAddress] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotPhone, setForgotPhone] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) {
+      toast.error('Vui lòng nhập Email tài khoản cần khôi phục');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await authApi.forgotPassword({
+        email: forgotEmail.trim(),
+        phone: forgotPhone.trim() || undefined,
+      });
+      toast.success(res?.message || 'Đã gửi yêu cầu khôi phục mật khẩu tới Quản trị viên!');
+      setShowForgotModal(false);
+      setForgotEmail('');
+      setForgotPhone('');
+    } catch (err) {
+      toast.error(err.message || 'Không thể gửi yêu cầu khôi phục mật khẩu');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   useEffect(() => {
     setMode(initialMode);
@@ -310,9 +337,23 @@ export const LoginPage = ({ initialMode = 'login' }) => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Mật khẩu {mode === 'login' ? 'đăng nhập' : <span className="text-rose-500">*</span>}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Mật khẩu {mode === 'login' ? 'đăng nhập' : <span className="text-rose-500">*</span>}
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotEmail(email);
+                        setShowForgotModal(true);
+                      }}
+                      className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     <Lock className="h-4 w-4" />
@@ -410,6 +451,62 @@ export const LoginPage = ({ initialMode = 'login' }) => {
           </div>
         </div>
       </div>
+      {/* Modal Quên mật khẩu (PB04) */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+            <div>
+              <h3 className="text-lg font-black text-slate-900">Khôi phục mật khẩu</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Nhập Email đăng ký (và SĐT xác minh nếu có). Hệ thống sẽ gửi yêu cầu trực tiếp tới Quản trị viên FixMate để cấp lại mật khẩu cho bạn.
+              </p>
+            </div>
+            <form onSubmit={handleForgotSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Email tài khoản <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="customer@gmail.com"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Số điện thoại xác minh (tùy chọn)
+                </label>
+                <input
+                  type="tel"
+                  value={forgotPhone}
+                  onChange={(e) => setForgotPhone(e.target.value)}
+                  placeholder="0912345678"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {forgotLoading ? 'Đang gửi...' : 'Gửi yêu cầu khôi phục'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

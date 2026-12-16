@@ -43,7 +43,7 @@ const getOrderById = async (req, res, next) => {
 // =============================================
 const updateOrderStatus = async (req, res, next) => {
   try {
-    const order = await orderSvc.updateOrderStatus(req.params.id, req.body, req.user.id);
+    const order = await orderSvc.updateOrderStatus(req.params.id, req.body, req.user.id, req.user.role);
     return successResponse(res, 'Cập nhật trạng thái đơn hàng thành công', order);
   } catch (err) { next(err); }
 };
@@ -250,6 +250,81 @@ const aiDispatchOrder = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// =============================================
+// CUSTOMER + ADMIN: XÁC NHẬN / TỪ CHỐI BÁO GIÁ (PB13)
+// POST /orders/:id/confirm-quote
+// =============================================
+const confirmQuote = async (req, res, next) => {
+  try {
+    const { RepairOrder, OrderStatusHistory } = require('../models');
+    const notifService = require('../services/notification.service');
+
+    const order = await RepairOrder.findByPk(req.params.id);
+    if (!order) {
+      const err = new Error('Không tìm thấy đơn sửa chữa');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    if (req.user.role === 'Customer' && Number(order.customer_id) !== Number(req.user.id)) {
+      const err = new Error('Bạn không có quyền thao tác trên đơn hàng này');
+      err.statusCode = 403;
+      throw err;
+    }
+
+    const decision = String(req.body?.decision || 'approved').toLowerCase();
+    const customerNote = String(req.body?.note || '').trim();
+    const isApproved = decision !== 'rejected';
+    const costText = `${Number(order.total_cost || 0).toLocaleString('vi-VN')}đ`;
+
+    const historyNote = isApproved
+      ? `[Xác nhận báo giá] Khách hàng ĐỒNG Ý báo giá (${costText})${customerNote ? ` — Ghi chú: ${customerNote}` : ''}`
+      : `[Xác nhận báo giá] Khách hàng TỪ CHỐI báo giá (${costText})${customerNote ? ` — Lý do: ${customerNote}` : ''}`;
+
+    const entry = await OrderStatusHistory.create({
+      order_id: order.id,
+      status_id: order.status_id,
+      updated_by: req.user.id,
+      note: historyNote,
+    });
+
+    const notifTitle = isApproved
+      ? `Khách hàng đồng ý báo giá đơn #${order.order_code}`
+      : `Khách hàng từ chối báo giá đơn #${order.order_code}`;
+    const notifMsg = historyNote;
+
+    if (order.technician_id) {
+      await notifService.createNotification({
+        userId: order.technician_id,
+        role: 'technician',
+        title: notifTitle,
+        message: notifMsg,
+        type: 'status_changed',
+        orderId: order.id,
+        link: '/tech/tasks',
+      }).catch(() => {});
+    }
+
+    await notifService.createNotification({
+      userId: null,
+      role: 'admin',
+      title: notifTitle,
+      message: notifMsg,
+      type: 'status_changed',
+      orderId: order.id,
+      link: '/admin/orders',
+    }).catch(() => {});
+
+    return successResponse(
+      res,
+      isApproved ? 'Đã xác nhận đồng ý báo giá thành công' : 'Đã gửi phản hồi từ chối báo giá',
+      { order_id: order.id, order_code: order.order_code, decision: isApproved ? 'approved' : 'rejected', history: entry }
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   createOrder, getOrders, getOrderById, updateOrderStatus,
   addOrderItems, removeOrderService, removeOrderSparePart, cancelOrder,
@@ -257,7 +332,7 @@ module.exports = {
   getMyTasks, getOrderHistory, completeOrder, deliverOrder,
   getDeviceWarrantyHistory, getTechnicianPerformance,
   publicBooking, publicTrack,
-  getAiDispatchRecommendation, aiDispatchOrder,
+  getAiDispatchRecommendation, aiDispatchOrder, confirmQuote,
 };
 
 

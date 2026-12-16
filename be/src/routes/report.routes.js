@@ -19,4 +19,7 @@ router.get('/dashboard', reportCtrl.getDashboard);
 // GET /api/reports/technicians?from_date=&to_date=
 router.get('/technicians', reportCtrl.getTechniciansReport);
 
+// GET /api/reports/system-logs?type=all|order|chat|system&limit=100
+router.get('/system-logs', reportCtrl.getSystemLogs);
+
 module.exports = router;

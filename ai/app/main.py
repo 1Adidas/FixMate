@@ -6,11 +6,13 @@ import hmac
 import logging
 import os
 import re
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import List, Optional
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form, BackgroundTasks, Depends, Header
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, BackgroundTasks, Depends, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -27,9 +29,37 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# In-memory session store (for multi-turn conversations)
+# In-memory session store (for multi-turn conversations, bounded to prevent memory leak)
 # In production, use Redis
+MAX_SESSIONS = 500
 session_store: dict = {}
+
+# Sliding-window rate limiter for direct AI /chat calls (30 req / 5 min per IP)
+AI_CHAT_WINDOW_SEC = 300
+AI_CHAT_MAX_REQ = 30
+_chat_rate_store: dict = {}
+
+
+def check_ai_chat_rate_limit(http_req: Request):
+    client_ip = (http_req.client.host if http_req.client else "unknown")
+    now = time.time()
+    cutoff = now - AI_CHAT_WINDOW_SEC
+    dq = _chat_rate_store.get(client_ip)
+    if dq is None:
+        if len(_chat_rate_store) >= 2000:
+            _chat_rate_store.pop(next(iter(_chat_rate_store)))
+        dq = deque()
+        _chat_rate_store[client_ip] = dq
+    while dq and dq[0] <= cutoff:
+        dq.popleft()
+    if len(dq) >= AI_CHAT_MAX_REQ:
+        retry_after = max(1, int(dq[0] + AI_CHAT_WINDOW_SEC - now))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Bạn gửi tin nhắn quá nhanh. Vui lòng thử lại sau {retry_after} giây.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    dq.append(now)
 
 
 # ─── Startup & Shutdown ───────────────────────────────────────────────────────
@@ -154,19 +184,22 @@ class DocumentUpdateRequest(BaseModel):
 # ─── Main Chat Endpoint ───────────────────────────────────────────────────────
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, http_req: Request):
     """
     Main chat endpoint with RAG + Agent pipeline:
     1. Check agent for structured tasks (order lookup, booking)
     2. Retrieve context from RAG
     3. Generate response with LLM (or smart fallback)
     """
+    check_ai_chat_rate_limit(http_req)
     message = request.message.strip()
     if not message:
         raise HTTPException(status_code=400, detail="message cannot be empty")
 
-    # Get or create session
+    # Get or create session (evict oldest if cap exceeded)
     session_id = request.session_id or f"sess_{os.urandom(8).hex()}"
+    if session_id not in session_store and len(session_store) >= MAX_SESSIONS:
+        session_store.pop(next(iter(session_store)))
     session_state = session_store.get(session_id, {})
 
     # Extract history turns

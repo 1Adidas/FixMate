@@ -683,7 +683,7 @@ const restoreOrderSparePartsStock = async (orderId, transaction) => {
 // ======================================================
 // CẬP NHẬT TRẠNG THÁI (TC-10 State Machine, TC-11 Hoàn kho khi hủy, TC-14 Bảo hành)
 // ======================================================
-const updateOrderStatus = async (orderId, data, changedByUserId) => {
+const updateOrderStatus = async (orderId, data, changedByUserId, actorRole = null) => {
   const { status_id, note, technician_id, diagnosis_notes, customerMessage } = data;
   const targetStatusId = Number(status_id);
 
@@ -704,6 +704,13 @@ const updateOrderStatus = async (orderId, data, changedByUserId) => {
     if (!order) {
       const err = new Error('Không tìm thấy đơn sửa chữa');
       err.statusCode = 404;
+      throw err;
+    }
+
+    // FUNC-CNTD04: Kỹ thuật viên chỉ được cập nhật trạng thái đơn được phân công cho chính mình
+    if (actorRole === 'Technician' && Number(order.technician_id) !== Number(changedByUserId)) {
+      const err = new Error('Bạn không được phân công xử lý đơn sửa chữa này');
+      err.statusCode = 403;
       throw err;
     }
 

@@ -16,6 +16,7 @@ const uploadCtrl = require('../controllers/upload.controller');
 const upload    = require('../middlewares/upload.middleware');
 const { verifyToken, checkRole } = require('../middlewares/auth.middleware');
 const { validate } = require('../middlewares/validate.middleware');
+const { publicBookingLimiter, publicTrackLimiter } = require('../middlewares/rateLimit.middleware');
 const {
   createOrderSchema, updateOrderStatusSchema,
   addOrderItemsSchema, orderFilterSchema,
@@ -27,10 +28,10 @@ const {
 // PUBLIC ROUTES: Không yêu cầu token đăng nhập
 // -----------------------------------------------------------
 // Khách đặt lịch dịch vụ từ Landing Page (với validate số điện thoại & chống thông tin rác nghiêm ngặt)
-router.post('/public-booking', validate(publicBookingSchema), orderCtrl.publicBooking);
+router.post('/public-booking', publicBookingLimiter, validate(publicBookingSchema), orderCtrl.publicBooking);
 
 // Khách tra cứu tiến độ sửa chữa bằng Mã đơn hoặc Số điện thoại
-router.get('/public-track', orderCtrl.publicTrack);
+router.get('/public-track', publicTrackLimiter, orderCtrl.publicTrack);
 
 // Tất cả order routes bên dưới yêu cầu đăng nhập
 router.use(verifyToken);
@@ -102,6 +103,15 @@ router.get('/:id/ai-dispatch',
 router.post('/:id/ai-dispatch',
   checkRole(['Admin']),
   orderCtrl.aiDispatchOrder
+);
+
+// -----------------------------------------------------------
+// CUSTOMER + ADMIN: Xác nhận / từ chối báo giá sửa chữa (PB13)
+// POST /api/orders/:id/confirm-quote
+// -----------------------------------------------------------
+router.post('/:id/confirm-quote',
+  checkRole(['Customer', 'Admin']),
+  orderCtrl.confirmQuote
 );
 
 // -----------------------------------------------------------

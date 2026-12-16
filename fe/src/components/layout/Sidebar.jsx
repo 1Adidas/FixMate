@@ -29,6 +29,7 @@ import {
   Sparkles,
   Smartphone,
   CalendarCheck,
+  ScrollText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -91,6 +92,7 @@ export const Sidebar = ({
         { label: 'Quản trị tài khoản', path: '/admin/users', icon: UserCog },
         { label: 'Trợ lý AI (Chatbot)', path: '/admin/chatbot', icon: BotMessageSquare },
         { label: 'AI Knowledge Base', path: '/admin/ai-knowledge', icon: Sparkles },
+        { label: 'Nhật ký hệ thống', path: '/admin/logs', icon: ScrollText },
         { label: 'Cấu hình Website', path: '/admin/settings', icon: Settings },
       ],
     },
@@ -144,7 +146,7 @@ export const Sidebar = ({
       items: [
         { label: 'Đặt lịch sửa chữa', path: '/customer/booking', icon: CalendarCheck },
         { label: 'Bảng giá dịch vụ', path: '/customer/services', icon: Layers },
-        { label: 'Trợ lý tư vấn AI', path: '/customer/support', icon: BotMessageSquare },
+        { label: 'Hỗ trợ & Trợ lý AI', path: '/customer/support', icon: BotMessageSquare },
         { label: 'Thông báo', path: '/customer/notifications', icon: Bell, badgeKey: 'notif' },
       ],
     },

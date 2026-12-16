@@ -889,7 +889,7 @@ def validate_customer_name(name: str) -> Tuple[bool, Optional[str]]:
         'khong ten', 'chua co ten', 'gi cung duoc', 'tuy y', 'tao ne', 'bo may', 'linh tinh',
         'nguoi dung', 'khach hang', 'khach', 'user', 'anonymous', 'null', 'undefined',
         'dat cho vui', 'cho vui', 'choi', 'spam', 'asdf', 'qwerty', 'zxcv', 'asdfgh', 'hjkl',
-        'tam', 'khong biet', 'chua ro', 'demo', 'khach vang lai'
+        'ten tam', 'khong biet', 'chua ro', 'demo', 'khach vang lai'
     ]
     words_norm = norm_name.split()
     if any(k in norm_name for k in troll_name_kws) or any(w in troll_name_kws for w in words_norm):

@@ -84,41 +84,59 @@ export const DashboardPage = () => {
     }
   };
 
-  // Dữ liệu biểu đồ doanh thu theo ngày
-  const chartData = revenueData?.chart_data?.length
-    ? revenueData.chart_data
-    : [
-        { period: '10/09', revenue: 1850000, order_count: 5 },
-        { period: '11/09', revenue: 2400000, order_count: 7 },
-        { period: '12/09', revenue: 3100000, order_count: 9 },
-        { period: '13/09', revenue: 2750000, order_count: 6 },
-        { period: '14/09', revenue: 4200000, order_count: 11 },
-        { period: '15/09', revenue: 3800000, order_count: 10 },
-        { period: '16/09', revenue: 4950000, order_count: 14 },
-      ];
+  // Dữ liệu biểu đồ doanh thu theo ngày (100% dữ liệu thực từ API)
+  const chartData = Array.isArray(revenueData?.chart_data) ? revenueData.chart_data : [];
 
-  // Dữ liệu phân bổ thiết bị theo Hãng
-  const brandDistribution = [
-    { name: 'Apple (iPhone/iPad)', count: 38, percentage: '45%' },
-    { name: 'Samsung Galaxy', count: 24, percentage: '28%' },
-    { name: 'Laptop Dell / HP', count: 14, percentage: '16%' },
-    { name: 'Xiaomi / Khác', count: 9, percentage: '11%' },
-  ];
+  // Dữ liệu phân bổ thiết bị theo Hãng (tính từ revenueData.by_brand hoặc recentOrders)
+  const brandDistribution = (() => {
+    const byBrand = revenueData?.by_brand;
+    if (Array.isArray(byBrand) && byBrand.length > 0) {
+      const totalCount = byBrand.reduce((acc, b) => acc + Number(b.order_count || b.count || 0), 0) || 1;
+      return byBrand.slice(0, 5).map((b) => {
+        const cnt = Number(b.order_count || b.count || 0);
+        return {
+          name: b.brand_name || b.name || 'Khác',
+          count: cnt,
+          percentage: `${Math.round((cnt / totalCount) * 100)}%`,
+        };
+      });
+    }
+    if (Array.isArray(recentOrders) && recentOrders.length > 0) {
+      const counts = {};
+      recentOrders.forEach((o) => {
+        const bName = o.device?.brand?.brand_name || 'Khác';
+        counts[bName] = (counts[bName] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const total = recentOrders.length || 1;
+      return entries.map(([name, count]) => ({
+        name,
+        count,
+        percentage: `${Math.round((count / total) * 100)}%`,
+      }));
+    }
+    return [];
+  })();
 
-  // Dữ liệu tròn phân bổ trạng thái đơn
-  const pieData = ordersSummary?.by_status?.map((item, idx) => ({
-    name: item.status_name,
-    value: item.count,
-    color: STATUS_PALETTE[idx % STATUS_PALETTE.length],
-  })) || [
-    { name: 'Đang sửa chữa', value: 8, color: '#3b82f6' },
-    { name: 'Chờ tiếp nhận', value: 4, color: '#f59e0b' },
-    { name: 'Chờ linh kiện', value: 3, color: '#f97316' },
-    { name: 'Đã hoàn thành', value: 12, color: '#10b981' },
-    { name: 'Đã bàn giao', value: 18, color: '#059669' },
-  ];
+  // Dữ liệu tròn phân bổ trạng thái đơn (100% từ API)
+  const pieData = Array.isArray(ordersSummary?.by_status)
+    ? ordersSummary.by_status
+        .filter((item) => Number(item.count || 0) > 0)
+        .map((item, idx) => ({
+          name: item.status_name,
+          value: Number(item.count || 0),
+          color: STATUS_PALETTE[idx % STATUS_PALETTE.length],
+        }))
+    : [];
 
   const summary = dashboardData?.summary || {};
+  const totalOrdersCount = Number(summary.total_orders ?? 0);
+  const completedOrdersCount = Number(summary.completed_orders ?? 0);
+  const inProgressOrdersCount = Number(summary.in_progress_orders ?? 0);
+  const activeTechsCount = Number(summary.active_technicians ?? 0);
+  const monthlyRevenue = Number(summary.monthly_revenue ?? 0);
+  const completionRate = totalOrdersCount > 0 ? ((completedOrdersCount / totalOrdersCount) * 100).toFixed(1) : '0.0';
+  const avgOrdersPerTech = activeTechsCount > 0 ? (totalOrdersCount / activeTechsCount).toFixed(1) : '0.0';
 
   return (
     <div className="space-y-4">
@@ -169,12 +187,12 @@ export const DashboardPage = () => {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl lg:text-3xl font-black text-blue-700 font-mono tracking-tight">
-              {formatCurrency(summary.monthly_revenue || 28500000)}
+              {formatCurrency(monthlyRevenue)}
             </span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 pt-2.5 border-t border-slate-100">
             <span className="flex items-center gap-1 text-emerald-600 font-bold">
-              <TrendingUp className="h-3.5 w-3.5" /> +14.2% so với tháng trước
+              <TrendingUp className="h-3.5 w-3.5" /> Dữ liệu thực theo kỳ hiện tại
             </span>
           </div>
         </div>
@@ -191,13 +209,13 @@ export const DashboardPage = () => {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl lg:text-3xl font-black text-slate-900 font-mono">
-              {summary.total_orders || 45}
+              {totalOrdersCount}
             </span>
             <span className="text-sm font-semibold text-slate-500">thiết bị</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 pt-2.5 border-t border-slate-100">
-            <span>Hoàn tất: <strong className="text-slate-800 font-mono">{summary.completed_orders || 30}</strong></span>
-            <span>Tỷ lệ xong: <strong className="text-emerald-600 font-mono">66.7%</strong></span>
+            <span>Hoàn tất: <strong className="text-slate-800 font-mono">{completedOrdersCount}</strong></span>
+            <span>Tỷ lệ xong: <strong className="text-emerald-600 font-mono">{completionRate}%</strong></span>
           </div>
         </div>
 
@@ -213,13 +231,13 @@ export const DashboardPage = () => {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl lg:text-3xl font-black text-amber-600 font-mono">
-              {summary.in_progress_orders || 11}
+              {inProgressOrdersCount}
             </span>
             <span className="text-sm font-semibold text-slate-500">đang sửa</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 pt-2.5 border-t border-slate-100">
             <span className="text-amber-700 font-semibold">Cần đôn đốc bàn giao</span>
-            <span className="text-slate-500">SLA: 98%</span>
+            <span className="text-slate-500">Hoàn tất: {completionRate}%</span>
           </div>
         </div>
 
@@ -235,12 +253,12 @@ export const DashboardPage = () => {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl lg:text-3xl font-black text-slate-900 font-mono">
-              {summary.active_technicians || 4}
+              {activeTechsCount}
             </span>
-            <span className="text-sm font-semibold text-emerald-600 font-bold">Đang online</span>
+            <span className="text-sm font-semibold text-emerald-600 font-bold">KTV hoạt động</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 pt-2.5 border-t border-slate-100">
-            <span>Hiệu suất TB: <strong className="text-slate-800 font-mono">9.2 đơn/KTV</strong></span>
+            <span>Hiệu suất TB: <strong className="text-slate-800 font-mono">{avgOrdersPerTech} đơn/KTV</strong></span>
           </div>
         </div>
       </div>

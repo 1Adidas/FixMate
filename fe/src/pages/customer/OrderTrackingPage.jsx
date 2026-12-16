@@ -375,6 +375,17 @@ export const OrderTrackingPage = () => {
                 Tiến Trình Kỹ Thuật Viên Xử Lý
               </h3>
 
+              {activeOrder.status_id === 8 ? (
+                <div className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-3">
+                  <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
+                  <div>
+                    <div className="text-sm font-bold">Đơn hàng này đã bị hủy</div>
+                    <p className="text-xs text-rose-700 mt-0.5">
+                      Đơn sửa chữa đã kết thúc ở trạng thái Đã hủy. Nếu cần hỗ trợ hoặc đặt lịch mới, vui lòng liên hệ cửa hàng hoặc tạo lịch hẹn mới.
+                    </p>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                 {stages.map((st) => {
                   const Icon = st.icon;
@@ -426,6 +437,7 @@ export const OrderTrackingPage = () => {
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* TWO MAIN COLUMNS: TECHNICIAN & DIAGNOSIS */}
