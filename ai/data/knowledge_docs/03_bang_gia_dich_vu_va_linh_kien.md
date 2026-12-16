@@ -1,4 +1,4 @@
-# Bảng Giá Tham Khảo Dịch Vụ & Linh Kiện Sửa Chữa — RepairFlow
+# Bảng Giá Tham Khảo Dịch Vụ & Linh Kiện Sửa Chữa — FixMate
 
 ## 1. Dịch Vụ Thay Màn Hình Điện Thoại
 - **iPhone:**

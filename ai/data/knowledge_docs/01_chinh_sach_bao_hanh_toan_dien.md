@@ -1,4 +1,4 @@
-# Chính Sách Bảo Hành Toàn Diện — RepairFlow
+# Chính Sách Bảo Hành Toàn Diện — FixMate
 
 ## 1. Thời Hạn Bảo Hành Từng Hạng Mục Linh Kiện
 - **Màn hình điện thoại & laptop:**
@@ -17,11 +17,11 @@
   - Bảo hành giảm nhiệt độ, máy chạy êm trong 1 tháng đầu.
 
 ## 2. Quy Định Bảo Hành Điện Tử
-- Hệ thống RepairFlow quản lý bảo hành 100% bằng **Bảo Hành Điện Tử** thông qua Số Điện Thoại của khách hàng hoặc Mã Đơn Hàng (dạng RP-YYYYMMDD-xxxx).
+- Hệ thống FixMate quản lý bảo hành 100% bằng **Bảo Hành Điện Tử** thông qua Số Điện Thoại của khách hàng hoặc Mã Đơn Hàng (dạng RP-YYYYMMDD-xxxx).
 - Khách hàng không cần giữ hóa đơn giấy, chỉ cần đọc đúng số điện thoại khi ghé cửa hàng.
 - Áp dụng bảo hành chéo đồng bộ tại tất cả các chi nhánh Hà Nội & TP.HCM.
 
 ## 3. Điều Kiện Tiếp Nhận Bảo Hành
-- Thiết bị còn nguyên tem bảo hành của RepairFlow (đối với sửa chữa phần cứng bên trong).
+- Thiết bị còn nguyên tem bảo hành của FixMate (đối với sửa chữa phần cứng bên trong).
 - Không có dấu hiệu va đập biến dạng mạnh làm bể vỡ màn hình sau khi đã bàn giao.
 - Không bị rơi vào nước hoặc chất lỏng sau khi đã sửa chữa (trừ trường hợp sửa chữa bảo hành máy chống nước theo gói cam kết riêng).

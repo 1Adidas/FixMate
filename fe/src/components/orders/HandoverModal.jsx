@@ -296,7 +296,7 @@ export const HandoverModal = ({
                 Bên Giao (Trung Tâm)
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                RepairFlow
+                FixMate
               </span>
             </div>
 

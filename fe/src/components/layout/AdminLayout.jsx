@@ -10,7 +10,7 @@ export const AdminLayout = () => {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('repairflow_sidebar_collapsed') === 'true';
+      return localStorage.getItem('fixmate_sidebar_collapsed') === 'true';
     } catch {
       return false;
     }
@@ -20,7 +20,7 @@ export const AdminLayout = () => {
     setCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('repairflow_sidebar_collapsed', String(next));
+        localStorage.setItem('fixmate_sidebar_collapsed', String(next));
       } catch {}
       return next;
     });

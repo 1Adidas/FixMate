@@ -245,7 +245,7 @@ function validateDeviceModel(model) {
   ];
   for (const k of vehicleKws) {
     if (new RegExp(`\\b${k}\\b`).test(norm)) {
-      return { isValid: false, message: 'RepairFlow chỉ sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch), không nhận sửa chữa xe cộ.' };
+      return { isValid: false, message: 'FixMate chỉ sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch), không nhận sửa chữa xe cộ.' };
     }
   }
 
@@ -257,14 +257,14 @@ function validateDeviceModel(model) {
   ];
   for (const k of applianceKws) {
     if (new RegExp(`\\b${k}\\b`).test(norm) && !norm.includes('quat tan nhiet') && !norm.includes('quat laptop')) {
-      return { isValid: false, message: 'RepairFlow không nhận sửa chữa đồ gia dụng / điện lạnh gia đình.' };
+      return { isValid: false, message: 'FixMate không nhận sửa chữa đồ gia dụng / điện lạnh gia đình.' };
     }
   }
 
   // Đồng hồ cơ truyền thống
   const mechKws = ['dong ho co', 'dong ho co khi', 'chay co', 'automatic', 'rolex', 'seiko co', 'orient co'];
   if (mechKws.some((k) => norm.includes(k)) && !norm.includes('apple watch') && !norm.includes('galaxy watch') && !norm.includes('smartwatch')) {
-    return { isValid: false, message: 'RepairFlow chuyên về smartwatch (Apple Watch, Galaxy Watch...) và chưa nhận sửa đồng hồ cơ truyền thống.' };
+    return { isValid: false, message: 'FixMate chuyên về smartwatch (Apple Watch, Galaxy Watch...) và chưa nhận sửa đồng hồ cơ truyền thống.' };
   }
 
   return { isValid: true, cleanModel: clean };
@@ -313,7 +313,7 @@ function validateIssueDescription(issue) {
 
   // Yêu cầu phạm pháp
   if (/\b(trom|an cap|hack nick|theo doi|nghe len|quay len)\b/.test(norm)) {
-    return { isValid: false, message: 'RepairFlow tuân thủ pháp luật và từ chối hỗ trợ các thiết bị trộm cắp, phá khóa bất hợp pháp hay cài phần mềm nghe lén.' };
+    return { isValid: false, message: 'FixMate tuân thủ pháp luật và từ chối hỗ trợ các thiết bị trộm cắp, phá khóa bất hợp pháp hay cài phần mềm nghe lén.' };
   }
 
   return { isValid: true, cleanIssue: clean };

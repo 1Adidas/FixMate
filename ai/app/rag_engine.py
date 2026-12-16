@@ -301,7 +301,7 @@ class DirectDatabaseKnowledgeEngine:
                 cat_groups[c].append(f"• {s['service_name']}: {p_str}{t_str}")
 
             catalog_lines = [
-                "BẢNG DANH MỤC TOÀN BỘ CÁC NHÓM DỊCH VỤ SỬA CHỮA NIÊM YẾT TẠI REPAIRFLOW (TỪ CSDL):"
+                "BẢNG DANH MỤC TOÀN BỘ CÁC NHÓM DỊCH VỤ SỬA CHỮA NIÊM YẾT TẠI FIXMATE (TỪ CSDL):"
             ]
             for c_name, s_lines in cat_groups.items():
                 catalog_lines.append(f"\n📂 Nhóm: {c_name}")
@@ -329,7 +329,7 @@ class DirectDatabaseKnowledgeEngine:
                 "content": catalog_content,
                 "normalized": remove_accents(catalog_content),
                 "tokens": catalog_tokens,
-                "title": "Bảng danh mục toàn bộ dịch vụ sửa chữa niêm yết tại RepairFlow",
+                "title": "Bảng danh mục toàn bộ dịch vụ sửa chữa niêm yết tại FixMate",
                 "metadata": {
                     "source": "service_catalog",
                     "type": "catalog_overview",
@@ -424,7 +424,7 @@ class DirectDatabaseKnowledgeEngine:
                 except Exception:
                     branches_data = []
 
-                branch_lines = ["Hệ thống chi nhánh & Hotline tiếp nhận RepairFlow:"]
+                branch_lines = ["Hệ thống chi nhánh & Hotline tiếp nhận FixMate:"]
                 for b in branches_data:
                     b_name = b.get('name', '')
                     b_addr = b.get('address', '')
@@ -435,7 +435,7 @@ class DirectDatabaseKnowledgeEngine:
                 hours = settings_dict.get('opening_hours', '08:00 – 21:00 mỗi ngày, kể cả Chủ Nhật & Lễ')
                 hotline = settings_dict.get('store_hotline', '1900 6868')
                 phone = settings_dict.get('store_phone', '024 7300 6868')
-                email = settings_dict.get('store_email', 'hotro@repairflow.vn')
+                email = settings_dict.get('store_email', 'hotro@fixmate.vn')
                 warranty = settings_dict.get('warranty_policy', 'Bảo hành điện tử 6 – 24 tháng theo số điện thoại chính chủ, 1 đổi 1 trong 30 ngày.')
 
                 branch_lines.append(f"\n- **Giờ mở cửa:** {hours}")
@@ -461,7 +461,7 @@ class DirectDatabaseKnowledgeEngine:
                     "content": settings_text,
                     "normalized": remove_accents(settings_text),
                     "tokens": settings_tokens,
-                    "title": "Thông tin chi nhánh, giờ mở cửa & liên hệ RepairFlow",
+                    "title": "Thông tin chi nhánh, giờ mở cửa & liên hệ FixMate",
                     "metadata": {
                         "source": "system_settings",
                         "type": "hours_address",
@@ -474,9 +474,9 @@ class DirectDatabaseKnowledgeEngine:
         policies = [
             {
                 "id": "policy_warranty",
-                "title": "Chính sách bảo hành RepairFlow",
+                "title": "Chính sách bảo hành FixMate",
                 "content": (
-                    "Chính sách bảo hành tại RepairFlow:\n"
+                    "Chính sách bảo hành tại FixMate:\n"
                     "- Thay màn hình điện thoại/laptop: Bảo hành 6 đến 12 tháng\n"
                     "- Thay pin: Bảo hành 12 tháng, lỗi là đổi mới 1-đổi-1\n"
                     "- Sửa chữa mainboard, IC nguồn, vi mạch: Bảo hành 3 đến 6 tháng\n"
@@ -488,23 +488,23 @@ class DirectDatabaseKnowledgeEngine:
             },
             {
                 "id": "policy_hours_locations",
-                "title": "Giờ mở cửa và Chi nhánh RepairFlow",
+                "title": "Giờ mở cửa và Chi nhánh FixMate",
                 "content": (
-                    "Giờ làm việc và địa chỉ các chi nhánh RepairFlow:\n"
+                    "Giờ làm việc và địa chỉ các chi nhánh FixMate:\n"
                     "- Giờ mở cửa: 08:00 - 21:00 mỗi ngày (làm việc xuyên suốt cả Thứ 7, Chủ Nhật và ngày Lễ)\n"
                     "- Chi nhánh TP.HCM: 789 Đường Cách Mạng Tháng 8, Phường 15, Quận 10, TP. Hồ Chí Minh (Hotline: 028 7300 6868)\n"
                     "- Chi nhánh Cầu Giấy (Hà Nội): 123 Đường Cầu Giấy, P. Dịch Vọng, Q. Cầu Giấy (Hotline: 024 7300 6868)\n"
                     "- Chi nhánh Hai Bà Trưng (Hà Nội): 456 Phố Lê Duẩn, P. Phương Liên, Q. Hai Bà Trưng (Hotline: 024 7300 6869)\n"
                     "- Tổng đài toàn quốc: 1900 6868\n"
-                    "- Email liên hệ: hotro@repairflow.vn"
+                    "- Email liên hệ: hotro@fixmate.vn"
                 ),
                 "type": "hours_address"
             },
             {
                 "id": "policy_payment",
-                "title": "Phương thức thanh toán RepairFlow",
+                "title": "Phương thức thanh toán FixMate",
                 "content": (
-                    "Phương thức thanh toán tại RepairFlow:\n"
+                    "Phương thức thanh toán tại FixMate:\n"
                     "- Tiền mặt trực tiếp tại quầy\n"
                     "- Quẹt thẻ ngân hàng (ATM, Visa, MasterCard, JCB - không phụ phí)\n"
                     "- Chuyển khoản nhanh qua VietQR 24/7\n"
@@ -523,7 +523,7 @@ class DirectDatabaseKnowledgeEngine:
                     "3. KHÔNG DÙNG MÁY SẤY TÓC - Hơi nóng làm hỏng màn hình và đẩy nước sâu vào bo mạch!\n"
                     "4. KHÔNG CHO VÀO THÙNG GẠO - Bụi gạo bám vào cổng sạc và không hút ẩm kịp!\n"
                     "5. Lau khô bên ngoài bằng khăn mềm, tháo khay SIM và thẻ nhớ.\n"
-                    "6. Mang máy đến RepairFlow CÀNG SỚM CÀNG TỐT (trong 2 giờ đầu) để kỹ thuật viên tháo pin và sấy siêu âm chuyên dụng!"
+                    "6. Mang máy đến FixMate CÀNG SỚM CÀNG TỐT (trong 2 giờ đầu) để kỹ thuật viên tháo pin và sấy siêu âm chuyên dụng!"
                 ),
                 "type": "emergency"
             },
@@ -531,7 +531,7 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_free_inspection",
                 "title": "Chính sách kiểm tra máy và báo giá miễn phí",
                 "content": (
-                    "Chính sách kiểm tra máy tại RepairFlow:\n"
+                    "Chính sách kiểm tra máy tại FixMate:\n"
                     "- Kiểm tra máy, chẩn đoán lỗi và báo giá hoàn toàn MIỄN PHÍ 100%.\n"
                     "- Kỹ thuật viên kiểm tra trực tiếp trước mặt khách hàng, chỉ rõ nguyên nhân hư hỏng.\n"
                     "- Khách hàng không đồng ý sửa hoặc mang máy về hoàn toàn KHÔNG MẤT BẤT KỲ KHOẢN PHÍ NÀO.\n"
@@ -554,7 +554,7 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_quick_repair",
                 "title": "Thời gian sửa chữa và xem trực tiếp",
                 "content": (
-                    "Thời gian sửa chữa và xem trực tiếp tại RepairFlow:\n"
+                    "Thời gian sửa chữa và xem trực tiếp tại FixMate:\n"
                     "- Thay thế linh kiện thông dụng (màn hình, pin, camera, chân sạc, ép kính, vệ sinh máy...): LẤY NGAY sau 30 - 60 phút.\n"
                     "- Khách hàng được ngồi quan sát TRỰC TIẾP toàn bộ quá trình kỹ thuật viên thao tác.\n"
                     "- Chỉ với các lỗi bo mạch phức tạp cần đo đạc vi mạch thì kỹ thuật viên mới nhận máy lại (1 - 2 ngày), có biên nhận ký tên lên toàn bộ linh kiện máy."
@@ -565,7 +565,7 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_genuine_parts",
                 "title": "Cam kết linh kiện chính hãng",
                 "content": (
-                    "Cam kết linh kiện chính hãng tại RepairFlow:\n"
+                    "Cam kết linh kiện chính hãng tại FixMate:\n"
                     "- 100% linh kiện là hàng chính hãng hoặc linh kiện cao cấp từ nhà sản xuất uy tín hàng đầu (Pisen, Deji, màn hình GX/OLED, linh kiện bóc máy chuẩn...).\n"
                     "- Khách hàng được kiểm tra tem mác, niêm phong linh kiện mới trước khi thay thế.\n"
                     "- Bảo hành 1-đổi-1 từ 6 đến 12 tháng nếu có bất kỳ lỗi nào từ nhà sản xuất."
@@ -576,7 +576,7 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_parking",
                 "title": "Bãi giữ xe và tiện ích",
                 "content": (
-                    "Bãi giữ xe và tiện ích tại cửa hàng RepairFlow:\n"
+                    "Bãi giữ xe và tiện ích tại cửa hàng FixMate:\n"
                     "- Chi nhánh 123 Nguyễn Trãi (Q.1, TP.HCM) và 456 Lê Duẩn (Q.Đống Đa, Hà Nội) đều có bãi giữ xe máy và bãi đỗ xe ô tô rộng rãi.\n"
                     "- Miễn phí giữ xe 100%, có bảo vệ hỗ trợ trông coi và dắt xe chu đáo."
                 ),

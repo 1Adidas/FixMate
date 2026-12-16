@@ -1,4 +1,4 @@
-# Hướng Dẫn Cấp Cứu Thiết Bị Điện Tử Khẩn Cấp — RepairFlow
+# Hướng Dẫn Cấp Cứu Thiết Bị Điện Tử Khẩn Cấp — FixMate
 
 ## 1. Thiết Bị Bị Rơi Vào Nước Hoặc Dính Nước Ngọt / Đi Mưa
 - **BƯỚC 1: TẮT NGUỒN NGAY LẬP TỨC**
@@ -11,7 +11,7 @@
   - Gạo hút ẩm rất chậm (mất vài ngày, trong khi nước làm gỉ sét vi mạch chỉ sau vài giờ). Bụi cám gạo chui vào cổng sạc và loa gây nghẹt và gỉ sét.
 - **BƯỚC 5: HÀNH ĐỘNG ĐÚNG**
   - Dùng khăn khô mềm lau sạch bên ngoài, dựng đứng máy hướng cổng sạc xuống dưới.
-  - Mang ngay đến RepairFlow gần nhất để kỹ thuật viên tháo pin, tách bo mạch và sấy siêu âm bằng dung dịch chuyên dụng. Cứu được 95% nếu mang đến trong 2 giờ đầu!
+  - Mang ngay đến FixMate gần nhất để kỹ thuật viên tháo pin, tách bo mạch và sấy siêu âm bằng dung dịch chuyên dụng. Cứu được 95% nếu mang đến trong 2 giờ đầu!
 
 ## 2. Máy Bị Phồng Pin / Pin Độn Màn Hình
 - Dấu hiệu: Màn hình bị hở viền, nắp lưng bị bật cong lên, máy nóng bất thường ngay cả khi không dùng.
@@ -24,4 +24,4 @@
 - Thử ép khởi động lại (Hard Reset) bằng tổ hợp phím cứng:
   - iPhone 8 trở lên: Bấm thả Nút Tăng Âm Lượng -> Bấm thả Nút Giảm Âm Lượng -> Giữ Nút Nguồn đến khi hiện quả táo.
   - Android: Giữ đồng thời Nút Nguồn + Giảm Âm Lượng trong 10-15 giây.
-  - Nếu vẫn không lên, mang máy ghé RepairFlow để chạy lại phần mềm bản quyền hoặc kiểm tra ổ cứng.
+  - Nếu vẫn không lên, mang máy ghé FixMate để chạy lại phần mềm bản quyền hoặc kiểm tra ổ cứng.

@@ -18,7 +18,7 @@ const bcrypt = require('bcryptjs');
 const runSeeder = async () => {
   try {
     await connectDB();
-    console.log('🚀 Bắt đầu nạp dữ liệu đầy đủ cho RepairFlow ERP...\n');
+    console.log('🚀 Bắt đầu nạp dữ liệu đầy đủ cho FixMate ERP...\n');
 
     const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS) || 10;
     const adminPass = await bcrypt.hash('Admin@123', saltRounds);

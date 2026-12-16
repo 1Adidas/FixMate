@@ -94,7 +94,7 @@ const CATEGORY_SUGGESTIONS = {
   ],
   after_repair: [
     'Ngoại quan hoàn thiện, màn hình & cảm ứng OK',
-    'Đã dán tem bảo hành & niêm phong RepairFlow',
+    'Đã dán tem bảo hành & niêm phong FixMate',
     'Thay pin mới dung lượng 100%, test sạc ổn định',
     'Vệ sinh sạch sẽ, đã kiểm tra full chức năng',
   ],

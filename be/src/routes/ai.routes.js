@@ -145,7 +145,7 @@ async function proxyMultipartUploadToAI(req, res) {
   }
 
   const url = new URL(`${getAIServiceUrl()}/knowledge/upload`);
-  const boundary = `----RepairFlowBoundary${Date.now().toString(16)}`;
+  const boundary = `----FixMateBoundary${Date.now().toString(16)}`;
   const safeFilename = path.basename(req.file.originalname || 'document.txt').replace(/["\r\n]/g, '_');
   const sourceVal = String(req.body?.source || 'admin_upload').replace(/[\r\n]/g, '');
 

@@ -1,4 +1,4 @@
-# RepairFlow AI Service
+# FixMate AI Service
 
 ## 🤖 Kiến trúc hệ thống
 

@@ -349,7 +349,7 @@ def get_or_create_customer(full_name: str, phone: str, email: str = None) -> Opt
         return rows[0]['id']
 
     # Create new customer account with cryptographically random unguessable password hash
-    safe_email = email or f"{phone}@guest.repairflow.vn"
+    safe_email = email or f"{phone}@guest.fixmate.vn"
     import secrets, hashlib
     random_secret = secrets.token_bytes(32)
     salt = secrets.token_bytes(16)

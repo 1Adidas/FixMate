@@ -37,7 +37,7 @@ session_store: dict = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize services on startup"""
-    logger.info("🚀 Starting RepairFlow AI Service...")
+    logger.info("🚀 Starting FixMate AI Service...")
 
     # Initialize RAG engine (non-blocking)
     try:
@@ -66,8 +66,8 @@ async def lifespan(app: FastAPI):
 # ─── FastAPI App ──────────────────────────────────────────────────────────────
 
 app = FastAPI(
-    title="RepairFlow AI Service",
-    description="RAG + Agent AI Service for RepairFlow customer support",
+    title="FixMate AI Service",
+    description="RAG + Agent AI Service for FixMate customer support",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -507,7 +507,7 @@ async def health_check():
     rag_stats = rag_engine.get_stats()
     return {
         "status": "healthy",
-        "service": "RepairFlow AI",
+        "service": "FixMate AI",
         "version": "1.0.0",
         "rag": {
             "initialized": rag_stats.get("initialized", False),
@@ -519,7 +519,7 @@ async def health_check():
 @app.get("/")
 async def root():
     return {
-        "message": "🤖 RepairFlow AI Service",
+        "message": "🤖 FixMate AI Service",
         "version": "1.0.0",
         "endpoints": {
             "chat": "POST /chat",

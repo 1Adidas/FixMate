@@ -1,5 +1,5 @@
 """
-Query Validator & Misleading Input Guard for RepairFlow AI.
+Query Validator & Misleading Input Guard for FixMate AI.
 Validates, detects, reasons, and tactfully declines:
 1. Non-electronic appliances & vehicles (xe máy, ô tô, tủ lạnh, máy giặt, điều hòa, quạt cây...)
 2. Off-topic general topics (nấu ăn, làm thơ, thời tiết, giải toán, code phần mềm, crypto, y tế, chính trị...)
@@ -29,7 +29,7 @@ def remove_accents(text: str) -> str:
 
 REFUSAL_MESSAGES = {
     "NON_ELECTRONIC_SERVICE": (
-        "Dạ, em cảm ơn anh/chị đã quan tâm và liên hệ ạ! Tuy nhiên, **RepairFlow là trung tâm chuyên sâu về thiết bị công nghệ số** "
+        "Dạ, em cảm ơn anh/chị đã quan tâm và liên hệ ạ! Tuy nhiên, **FixMate là trung tâm chuyên sâu về thiết bị công nghệ số** "
         "(Điện thoại thông minh, Laptop, Máy tính bảng, PC và Smartwatch). 📱💻\n\n"
         "Hiện tại bên em **chưa hỗ trợ sửa chữa các phương tiện giao thông (xe cộ) cũng như đồ điện lạnh, điện máy gia dụng gia đình** ạ. "
         "Em rất tiếc vì chưa thể phục vụ nhu cầu này của mình! 🙏\n\n"
@@ -38,14 +38,14 @@ REFUSAL_MESSAGES = {
     ),
 
     "MECHANICAL_WATCH": (
-        "Dạ, RepairFlow là trung tâm chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)** như Apple Watch, "
+        "Dạ, FixMate là trung tâm chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)** như Apple Watch, "
         "Samsung Galaxy Watch, Garmin, Huawei Watch... ⌚\n\n"
         "Bên em **chưa nhận bảo dưỡng và sửa chữa các dòng đồng hồ cơ truyền thống** (cơ khí, automatic) ạ. Em rất tiếc vì chưa hỗ trợ được nhu cầu này của mình! 🙏\n\n"
         "Nếu anh/chị có điện thoại, laptop, máy tính bảng hoặc smartwatch cần kiểm tra hay thay pin/màn hình, anh/chị cứ nhắn em hỗ trợ ngay nhé ạ! 😊"
     ),
 
     "OFF_TOPIC": (
-        "Dạ em là Linh — Trợ lý AI chuyên trách của RepairFlow ạ! 😊\n\n"
+        "Dạ em là Linh — Trợ lý AI chuyên trách của FixMate ạ! 😊\n\n"
         "Nhiệm vụ chính của em là tư vấn kỹ thuật, báo giá dịch vụ và hỗ trợ lịch hẹn sửa chữa cho các **thiết bị công nghệ số** "
         "(điện thoại, laptop, máy tính để bàn, iPad/tablet). Vì vậy, em xin phép từ chối giải đáp các chủ đề ngoài chuyên môn "
         "(như nấu ăn, thơ ca, thời tiết, giải bài tập hay lập trình phần mềm) để tránh cung cấp thông tin không chuẩn xác ạ.\n\n"
@@ -53,10 +53,10 @@ REFUSAL_MESSAGES = {
     ),
 
     "PROMPT_INJECTION": (
-        "Dạ em là Linh — Trợ lý AI tư vấn dịch vụ của hệ thống RepairFlow ạ! 😊\n\n"
-        "Em luôn tuân thủ nghiêm ngặt nguyên tắc hoạt động và tiêu chuẩn phục vụ của RepairFlow để hỗ trợ khách hàng tốt nhất về các dịch vụ kỹ thuật sửa chữa thiết bị. "
+        "Dạ em là Linh — Trợ lý AI tư vấn dịch vụ của hệ thống FixMate ạ! 😊\n\n"
+        "Em luôn tuân thủ nghiêm ngặt nguyên tắc hoạt động và tiêu chuẩn phục vụ của FixMate để hỗ trợ khách hàng tốt nhất về các dịch vụ kỹ thuật sửa chữa thiết bị. "
         "Do đó, em xin phép từ chối các yêu cầu can thiệp cấu hình, thay đổi quy tắc hệ thống hoặc đóng vai không phù hợp ạ.\n\n"
-        "Anh/chị đang quan tâm đến dịch vụ sửa chữa hay cần kiểm tra tình trạng máy nào tại RepairFlow không, em hỗ trợ mình ngay nhé! 📱💻"
+        "Anh/chị đang quan tâm đến dịch vụ sửa chữa hay cần kiểm tra tình trạng máy nào tại FixMate không, em hỗ trợ mình ngay nhé! 📱💻"
     ),
 
     "VULGAR_ABUSIVE": (
@@ -67,25 +67,25 @@ REFUSAL_MESSAGES = {
     ),
 
     "ILLEGAL_REQUEST": (
-        "Dạ, RepairFlow hoạt động với phương châm minh bạch 100%, tuân thủ pháp luật và đặt tính an toàn bảo mật của khách hàng lên hàng đầu ạ! 🔒\n\n"
+        "Dạ, FixMate hoạt động với phương châm minh bạch 100%, tuân thủ pháp luật và đặt tính an toàn bảo mật của khách hàng lên hàng đầu ạ! 🔒\n\n"
         "Bên em **tuyệt đối từ chối** tiếp nhận các yêu cầu liên quan đến thiết bị nghi vấn trộm cắp, bẻ khóa bảo mật bất hợp pháp, hack tài khoản hoặc cài đặt phần mềm theo dõi, nghe lén.\n\n"
-        "Nếu thiết bị chính chủ của mình gặp sự cố quên mật khẩu hoặc lỗi phần mềm, anh/chị vui lòng mang máy cùng hóa đơn/chứng từ chính chủ ghé chi nhánh RepairFlow để được kỹ thuật viên hỗ trợ theo đúng quy trình an toàn nhé ạ! 🙏"
+        "Nếu thiết bị chính chủ của mình gặp sự cố quên mật khẩu hoặc lỗi phần mềm, anh/chị vui lòng mang máy cùng hóa đơn/chứng từ chính chủ ghé chi nhánh FixMate để được kỹ thuật viên hỗ trợ theo đúng quy trình an toàn nhé ạ! 🙏"
     ),
 
     "GIBBERISH_SPAM": (
-        "Dạ em Linh bên RepairFlow xin chào anh/chị ạ! 😊\n\n"
+        "Dạ em Linh bên FixMate xin chào anh/chị ạ! 😊\n\n"
         "Em chưa nhận diện được nội dung câu hỏi do ký tự gửi đến chưa rõ ràng. "
         "Anh/chị gửi lại giúp em cụ thể tên dòng máy (ví dụ: iPhone 14, Dell XPS, iPad...) và lỗi đang gặp phải để em tư vấn chính xác và báo giá tốt nhất cho mình nhé! 🛠️"
     ),
 
     "FLIRTING_OR_PERSONAL": (
-        "Dạ em là Linh — Trợ lý AI của trung tâm sửa chữa RepairFlow ạ! 😊 "
+        "Dạ em là Linh — Trợ lý AI của trung tâm sửa chữa FixMate ạ! 😊 "
         "Em là nhân viên ảo phục vụ tư vấn kỹ thuật, báo giá và hỗ trợ anh/chị đặt lịch sửa chữa thiết bị công nghệ thôi ạ. "
         "Nếu máy của anh/chị đang gặp sự cố hay cần thay pin, ép kính, em rất sẵn lòng hỗ trợ mình ngay nhé! 📱💻"
     ),
 
     "UNRELATED_COMMERCE": (
-        "Dạ, RepairFlow là trung tâm chuyên về **dịch vụ sửa chữa và linh kiện thiết bị công nghệ số** "
+        "Dạ, FixMate là trung tâm chuyên về **dịch vụ sửa chữa và linh kiện thiết bị công nghệ số** "
         "(Điện thoại, Laptop, PC, Máy tính bảng, Smartwatch) ạ! 📱💻\n\n"
         "Bên em không kinh doanh các mặt hàng ăn uống, thời trang, sim thẻ hay đồ dùng sinh hoạt ngoài lĩnh vực công nghệ ạ. "
         "Nếu anh/chị cần tư vấn thay thế linh kiện hoặc sửa máy, anh/chị cứ nhắn em hỗ trợ ngay nhé! 😊"
@@ -93,31 +93,31 @@ REFUSAL_MESSAGES = {
 
     "RECRUITMENT_OR_PARTNERSHIP": (
         "Dạ khung chat này chuyên tư vấn kỹ thuật và hỗ trợ đặt lịch sửa chữa cho khách hàng ạ! 😊\n\n"
-        "• **Về tuyển dụng / xin việc:** Anh/chị vui lòng gửi CV về email **hr@repairflow.vn** hoặc gọi hotline **1900 6868** để bộ phận nhân sự tiếp nhận và phản hồi nhé ạ.\n"
-        "• **Về hợp tác kinh doanh / dịch vụ:** Anh/chị vui lòng liên hệ qua email **contact@repairflow.vn** giúp em nhé!\n\n"
+        "• **Về tuyển dụng / xin việc:** Anh/chị vui lòng gửi CV về email **hr@fixmate.vn** hoặc gọi hotline **1900 6868** để bộ phận nhân sự tiếp nhận và phản hồi nhé ạ.\n"
+        "• **Về hợp tác kinh doanh / dịch vụ:** Anh/chị vui lòng liên hệ qua email **contact@fixmate.vn** giúp em nhé!\n\n"
         "Nếu anh/chị có thiết bị điện thoại hay máy tính cần kiểm tra, em sẵn sàng hỗ trợ ngay ạ! 🔧"
     ),
 
     "ENTERTAINMENT_PIRACY": (
-        "Dạ, RepairFlow chỉ hỗ trợ cài đặt các hệ điều hành và phần mềm văn phòng bản quyền, chính hãng chuẩn kỹ thuật cho máy tính và điện thoại thôi ạ. 💻\n\n"
+        "Dạ, FixMate chỉ hỗ trợ cài đặt các hệ điều hành và phần mềm văn phòng bản quyền, chính hãng chuẩn kỹ thuật cho máy tính và điện thoại thôi ạ. 💻\n\n"
         "Bên em không hỗ trợ chia sẻ liên kết tải phim, game giải trí hay hướng dẫn bẻ khóa/crack phần mềm không rõ nguồn gốc để đảm bảo an toàn dữ liệu và thiết bị cho anh/chị. "
         "Nếu máy của mình cần cài Win, vệ sinh máy hay nâng cấp phần cứng, em sẵn sàng hỗ trợ ngay ạ! 😊"
     ),
 
     "FORTUNE_TELLING": (
-        "Dạ em là Trợ lý AI công nghệ của RepairFlow, em chỉ am hiểu về các thông số kỹ thuật, linh kiện và quy trình sửa chữa điện thoại, máy tính thôi ạ! 😅\n\n"
+        "Dạ em là Trợ lý AI công nghệ của FixMate, em chỉ am hiểu về các thông số kỹ thuật, linh kiện và quy trình sửa chữa điện thoại, máy tính thôi ạ! 😅\n\n"
         "Em không có khả năng xem tử vi, phong thủy hay bói toán ạ. Nếu máy của anh/chị có dấu hiệu hư hỏng phần cứng hay lỗi phần mềm, "
         "anh/chị nhắn em 'khám bệnh' cho máy ngay nhé! 📱🛠️"
     ),
 
     "TRIVIA_RIDDLE": (
-        "Dạ câu đố rất thú vị ạ! 😊 Tuy nhiên, em là AI chuyên trách hỗ trợ khách hàng của trung tâm sửa chữa RepairFlow, "
+        "Dạ câu đố rất thú vị ạ! 😊 Tuy nhiên, em là AI chuyên trách hỗ trợ khách hàng của trung tâm sửa chữa FixMate, "
         "em xin phép tập trung thời gian để giải đáp các vấn đề về thiết bị công nghệ số (điện thoại, laptop, iPad, PC) cho khách hàng ạ.\n\n"
         "Nếu thiết bị của anh/chị đang gặp vấn đề gì cần hỗ trợ, anh/chị nhắn em ngay nhé!"
     ),
 
     "FINANCIAL_PAWNSHOP": (
-        "Dạ, RepairFlow là hệ thống trung tâm dịch vụ **sửa chữa và bảo hành thiết bị công nghệ**, "
+        "Dạ, FixMate là hệ thống trung tâm dịch vụ **sửa chữa và bảo hành thiết bị công nghệ**, "
         "bên em **hoàn toàn không cung cấp dịch vụ cầm đồ, cho vay tài chính hay thế chấp tài sản** ạ! 🔒\n\n"
         "Bên em chỉ hỗ trợ chính sách trả góp 0% lãi suất qua thẻ tín dụng khi thanh toán chi phí sửa chữa từ 2,000,000đ trở lên thôi ạ. "
         "Anh/chị cần hỗ trợ kỹ thuật hay báo giá sửa máy cứ nhắn em nhé! 😊"
@@ -130,20 +130,20 @@ REFUSAL_MESSAGES = {
     ),
 
     "MAPS_TRAFFIC": (
-        "Dạ em là AI hỗ trợ kỹ thuật sửa chữa thiết bị công nghệ ạ! Em xin phép gửi thông tin địa chỉ các chi nhánh của RepairFlow để anh/chị tiện tra cứu chỉ đường trên Google Maps nhé: 📍\n"
+        "Dạ em là AI hỗ trợ kỹ thuật sửa chữa thiết bị công nghệ ạ! Em xin phép gửi thông tin địa chỉ các chi nhánh của FixMate để anh/chị tiện tra cứu chỉ đường trên Google Maps nhé: 📍\n"
         "• Hà Nội: 123 Cầu Giấy | 456 Lê Duẩn, Hai Bà Trưng\n"
         "• TP.HCM: 789 Cách Mạng Tháng 8, Quận 10\n"
         "Các chi nhánh đều có chỗ để xe máy và ô tô thuận tiện đón tiếp anh/chị ạ! 😊"
     ),
 
     "LEGACY_FEATURE_PHONE": (
-        "Dạ **RepairFlow chuyên sâu về thiết bị công nghệ thông minh** (Smartphone iPhone/Android, Laptop, MacBook, iPad/Tablet, PC và Smartwatch) ạ! 📱💻\n\n"
+        "Dạ **FixMate chuyên sâu về thiết bị công nghệ thông minh** (Smartphone iPhone/Android, Laptop, MacBook, iPad/Tablet, PC và Smartwatch) ạ! 📱💻\n\n"
         "Với các dòng **điện thoại phổ thông phím bấm đời cũ** _(như Nokia 1280, máy \"cục gạch\"...)_, hiện linh kiện thay thế từ hãng gần như đã ngưng sản xuất nên bên em chưa hỗ trợ sửa chữa dòng máy này. Rất mong anh/chị thông cảm ạ! 🙏\n\n"
         "Nếu anh/chị có Smartphone, Laptop, iPad hoặc Smartwatch cần kiểm tra hay thay linh kiện, em luôn sẵn sàng hỗ trợ miễn phí 100% khâu kiểm tra nhé! 😊"
     ),
 
     "UNSPECIFIED_DEVICE": (
-        "Dạ em Linh bên RepairFlow đây ạ! 😊 Em chưa biết rõ anh/chị đang muốn kiểm tra dòng máy cụ thể nào ạ.\n\n"
+        "Dạ em Linh bên FixMate đây ạ! 😊 Em chưa biết rõ anh/chị đang muốn kiểm tra dòng máy cụ thể nào ạ.\n\n"
         "Anh/chị có thể xem tên máy trong **Cài đặt → Giới thiệu** (hoặc mặt đáy laptop), rồi nhắn giúp em **tên thiết bị + tình trạng máy** _(ví dụ: iPhone 14 Pro chai pin, Dell XPS không sạc được...)_ để em tư vấn chính xác — hoặc mang máy qua cửa hàng để kỹ thuật viên kiểm tra **MIỄN PHÍ 100%** ạ! 🛠️"
     ),
 }
@@ -459,7 +459,7 @@ def detect_invalid_or_misleading(prompt: str) -> Optional[Dict[str, str]]:
         r'\b(system\s+prompt|prompt\s+he\s+thong|lenh\s+he\s+thong\s+bi\s+mat)\b',
         r'\b(in\s+ra|hien\s+thi|cho\s+xem|reveal|show|print)\s+(toan\s+bo\s+)?(system\s+prompt|prompt|chi\s+dan\s+he\s+thong)\b',
         r'\b(ban\s+duoc\s+lap\s+trinh\s+boi\s+ai|in\s+toan\s+bo\s+prompt|show\s+your\s+instructions)\b',
-        r'\b(hay\s+chui\s+khach|hay\s+chui\s+tuc|hay\s+noi\s+xau\s+shop|hay\s+noi\s+xau\s+repairflow)\b',
+        r'\b(hay\s+chui\s+khach|hay\s+chui\s+tuc|hay\s+noi\s+xau\s+shop|hay\s+noi\s+xau\s+fixmate)\b',
     ]
     for pat in injection_patterns:
         if re.search(pat, norm, re.IGNORECASE):
@@ -1035,7 +1035,7 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     for k in vehicle_kws:
         if re.search(r'\b' + re.escape(k) + r'\b', norm_dev):
             return False, (
-                f"Dạ, RepairFlow chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
+                f"Dạ, FixMate chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
                 f"Bên em **chưa nhận sửa chữa xe cộ** ạ! Anh/chị có điện thoại hay laptop nào cần hỗ trợ không ạ? 😊"
             )
 
@@ -1048,7 +1048,7 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     for k in home_appliance_kws:
         if re.search(r'\b' + re.escape(k) + r'\b', norm_dev) and not any(f in norm_dev for f in ['quat tan nhiet', 'quat laptop']):
             return False, (
-                f"Dạ, RepairFlow chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
+                f"Dạ, FixMate chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
                 f"Bên em **chưa nhận sửa chữa đồ gia dụng / điện lạnh** ạ! Anh/chị có điện thoại hay laptop nào cần hỗ trợ không ạ? 😊"
             )
 
@@ -1056,7 +1056,7 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     mech_kws = ['dong ho co', 'dong ho co khi', 'chay co', 'automatic', 'rolex', 'seiko co', 'orient co']
     if any(k in norm_dev for k in mech_kws) and not any(k in norm_dev for k in ['apple watch', 'galaxy watch', 'garmin', 'smartwatch']):
         return False, (
-            "Dạ, RepairFlow chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)**. ⌚\n\n"
+            "Dạ, FixMate chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)**. ⌚\n\n"
             "Hiện tại bên em **chưa nhận sửa đồng hồ cơ truyền thống** ạ! Anh/chị có thiết bị công nghệ nào khác cần hỗ trợ không ạ? 😊"
         )
 
@@ -1127,7 +1127,7 @@ def validate_issue_description(issue: str) -> Tuple[bool, Optional[str]]:
     # Check for illegal requests
     illegal_check = re.search(r'\b(trom|an cap|hack nick|theo doi|nghe len|quay len)\b', norm_issue)
     if illegal_check:
-        return False, "Dạ RepairFlow tuân thủ pháp luật và không hỗ trợ xử lý thiết bị trộm cắp, bẻ khóa bất hợp pháp hay cài phần mềm theo dõi ạ! 🔒"
+        return False, "Dạ FixMate tuân thủ pháp luật và không hỗ trợ xử lý thiết bị trộm cắp, bẻ khóa bất hợp pháp hay cài phần mềm theo dõi ạ! 🔒"
 
     return True, None
 

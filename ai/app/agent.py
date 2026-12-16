@@ -195,7 +195,7 @@ def _has_explicit_date_phrase(msg_no_acc: str) -> bool:
 
 
 def _extract_time_and_branch(message: str) -> dict:
-    """Extract optional preferred time slot (e.g. '10h sáng', '14:30') and RepairFlow branch."""
+    """Extract optional preferred time slot (e.g. '10h sáng', '14:30') and FixMate branch."""
     if not message:
         return {}
     extra = {}
@@ -854,7 +854,7 @@ def handle_order_lookup_by_code(message: str) -> str:
     elif any(k in status for k in ['Hoàn thành', 'Đã sửa xong', 'Chờ giao']):
         response += "\n\n🎉 _Máy của anh/chị đã sửa xong và kiểm tra hoàn tất! Anh/chị có thể ghé cửa hàng nhận máy bất cứ lúc nào nhé!_"
     elif any(k in status for k in ['Bàn giao', 'Đã trả khách']):
-        response += "\n\n✅ _Đơn hàng đã bàn giao hoàn tất cho quý khách. Cảm ơn anh/chị đã tin tưởng dịch vụ RepairFlow!_ 🙏"
+        response += "\n\n✅ _Đơn hàng đã bàn giao hoàn tất cho quý khách. Cảm ơn anh/chị đã tin tưởng dịch vụ FixMate!_ 🙏"
     elif 'Hủy' in status:
         response += "\n\n❌ _Đơn hàng này hiện ở trạng thái đã hủy. Nếu cần hỗ trợ thêm, anh/chị vui lòng liên hệ hotline 1800-6868 nhé!_"
 
@@ -933,7 +933,7 @@ def format_duplicate_booking_warning(order: dict, clean_phone: str, device_model
     order_code = order.get('order_code', 'N/A')
     db_dev = order.get('device_model') or device_model or 'Thiết bị'
     status_name = order.get('status_name', 'Đang xử lý')
-    tech_name = order.get('technician_name') or 'Kỹ thuật viên RepairFlow'
+    tech_name = order.get('technician_name') or 'Kỹ thuật viên FixMate'
     issue = order.get('issue_description', 'Kiểm tra và sửa chữa')
     expected = order.get('expected_completion', '')
     expected_disp = ""
@@ -1379,7 +1379,7 @@ def execute_final_booking(data: dict) -> Tuple[str, dict, Optional[str]]:
             f"• Mang theo mã đơn `{order_code}` để kỹ thuật viên tiếp nhận kiểm tra ngay\n"
             "• Sao lưu dữ liệu trước khi gửi máy\n"
             "• Cửa hàng mở 08:00 - 21:00 hàng ngày\n\n"
-            "Cảm ơn anh/chị đã tin dùng **RepairFlow**! 🙏"
+            "Cảm ơn anh/chị đã tin dùng **FixMate**! 🙏"
         ), {}, order_code
 
     except Exception as e:
@@ -1444,7 +1444,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         if data.get('device_model') and any(k in remove_accents(str(data['device_model'])) for k in ['dong ho co', 'co khi']):
             data.pop('device_model', None)
         return (
-            "Dạ, RepairFlow là trung tâm chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Samsung Galaxy Watch, Garmin, Huawei Watch... ⌚\n\n"
+            "Dạ, FixMate là trung tâm chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Samsung Galaxy Watch, Garmin, Huawei Watch... ⌚\n\n"
             "Hiện tại bên em **chưa nhận sửa các loại đồng hồ cơ truyền thống** (đồng hồ cơ khí, automatic) ạ. Em rất tiếc vì chưa hỗ trợ được nhu cầu này của anh/chị! 🙏\n\n"
             "Nếu anh/chị có các thiết bị điện tử khác như **Điện thoại, Laptop, iPad, PC hay Đồng hồ thông minh** cần kiểm tra hay sửa chữa, em rất sẵn lòng hỗ trợ mình ngay ạ! 😊"
         ), state, None
@@ -1453,7 +1453,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
     store_info_kws = ['dia chi', 'o dau', 'o cho nao', 'cua hang o dau', 'shop o dau', 'may gio dong cua', 'mo cua den may gio', 'gio lam viec', 'chu nhat co lam']
     if any(kw in msg_no_acc for kw in store_info_kws) and not any(kw in msg_no_acc for kw in ['sua', 'doi', 'ten', 'sdt']):
         return (
-            "📍 **Hệ thống chi nhánh RepairFlow:**\n"
+            "📍 **Hệ thống chi nhánh FixMate:**\n"
             "• Hà Nội: **123 Đường Cầu Giấy, Q. Cầu Giấy** | **456 Lê Duẩn, Q. Hai Bà Trưng**\n"
             "• TP.HCM: **789 Đường Cách Mạng Tháng 8, Quận 10**\n"
             "⏰ **Giờ mở cửa:** 08:00 - 21:00 hàng ngày (kể cả Thứ 7 & Chủ Nhật) ạ! 🏪\n\n"
@@ -1947,7 +1947,7 @@ class RepairAgent:
             # Out of scope devices: mechanical watch or non-electronic appliances/vehicles
             if category == 'MECHANICAL_WATCH':
                 reply_text = (
-                    "Dạ RepairFlow chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Galaxy Watch... ⌚\n\n"
+                    "Dạ FixMate chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Galaxy Watch... ⌚\n\n"
                     "Hiện tại bên em **chưa nhận sửa đồng hồ cơ truyền thống** (cơ khí, automatic) ạ! 🙏\n\n"
                     f"📌 **Tiếp tục đặt lịch:**\n{reminder}"
                 )

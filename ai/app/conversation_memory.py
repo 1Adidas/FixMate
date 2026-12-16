@@ -1,5 +1,5 @@
 """
-Conversation Memory & Multi-Turn Context Engine for RepairFlow AI ('Linh')
+Conversation Memory & Multi-Turn Context Engine for FixMate AI ('Linh')
 Enables natural human-like conversation continuity:
 - Tracks device model, issue/symptom, store location, and bot questions across dialogue turns.
 - Intelligently connects short user answers (e.g. 'iPhone 13', 'chỉ nứt kính', 'ở Quận 1', 'bao nhiêu tiền')
@@ -573,7 +573,7 @@ def _format_newer_device_reply(dev_name: str, issue: str) -> str:
     subject = f"nhu cầu **{need_str}** cho dòng **{dev_name}**" if need_str else f"dòng **{dev_name}**"
 
     return (
-        f"Dạ với {subject}, **RepairFlow có tiếp nhận kiểm tra và hỗ trợ kỹ thuật bình thường** ạ! 📱✨\n\n"
+        f"Dạ với {subject}, **FixMate có tiếp nhận kiểm tra và hỗ trợ kỹ thuật bình thường** ạ! 📱✨\n\n"
         f"• **Thông tin bảng giá:** Vì **{dev_name}** là dòng máy đời mới, chi phí linh kiện chính hãng thay thế biến động theo từng thời điểm nhập nên hệ thống **chưa niêm yết giá cố định sẵn trên web** _(bảng giá tham khảo sẵn hiện niêm yết đến iPhone 15 Series / Galaxy S24 Series)_.\n"
         f"• **Quy trình minh bạch 100%:** Kỹ thuật viên sẽ kiểm tra trực tiếp tình trạng máy **HOÀN TOÀN MIỄN PHÍ** và báo giá linh kiện chuẩn xác trước khi tiến hành (chỉ làm khi anh/chị đồng ý giá, không sửa không mất phí nào ạ).\n\n"
         + (
@@ -726,7 +726,7 @@ class MultiTurnResolver:
                     f"• **Phần mềm / bộ nhớ đầy:** Quá nhiều app chạy ngầm, bộ nhớ máy gần đầy hoặc xung đột hệ điều hành iOS/Android.\n"
                     f"• **Pin đã chai yếu:** Pin xuống cấp khiến hệ thống tự giảm hiệu năng để tránh sập nguồn.\n"
                     f"• **Lỗi cảm ứng hoặc phần cứng:** Nếu kèm liệt vuốt/nóng bất thường có thể liên quan đến màn hình hoặc IC trên main.\n\n"
-                    f"💡 Tại RepairFlow, kỹ thuật viên sẽ **kiểm tra máy, đo độ chai pin và hỗ trợ tối ưu phần mềm MIỄN PHÍ 100%** (trường hợp pin chai cần thay mới chỉ từ **450,000đ**, lấy ngay 20 - 30 phút).\n\n"
+                    f"💡 Tại FixMate, kỹ thuật viên sẽ **kiểm tra máy, đo độ chai pin và hỗ trợ tối ưu phần mềm MIỄN PHÍ 100%** (trường hợp pin chai cần thay mới chỉ từ **450,000đ**, lấy ngay 20 - 30 phút).\n\n"
                     f"{ask_model} 😊"
                 )
 
@@ -767,13 +767,13 @@ class MultiTurnResolver:
                     f"• **Chi phí thay cụm chân sạc:** Chỉ từ **350,000đ** trọn gói.\n"
                     f"• **Thời gian xử lý:** Chỉ **30 - 45 phút**, anh/chị ngồi quan sát trực tiếp và lấy máy ngay.\n"
                     f"• **Bảo hành:** Bảo hành 6 tháng chu đáo.\n\n"
-                    f"Anh/chị mang máy qua chi nhánh RepairFlow để kỹ thuật viên kiểm tra chân sạc miễn phí cho mình nhé ạ!"
+                    f"Anh/chị mang máy qua chi nhánh FixMate để kỹ thuật viên kiểm tra chân sạc miễn phí cho mình nhé ạ!"
                 )
 
             # 1.8 Issue: No Power / Motherboard
             elif issue == 'no_power':
                 return (
-                    f"Dạ đối với dòng **{dev_name}** bị mất nguồn hoặc sập nguồn bật không lên, chi phí xử lý chập nguồn IC PMIC tại RepairFlow là từ **950,000đ** (bảo hành 3 - 6 tháng) ạ!\n\n"
+                    f"Dạ đối với dòng **{dev_name}** bị mất nguồn hoặc sập nguồn bật không lên, chi phí xử lý chập nguồn IC PMIC tại FixMate là từ **950,000đ** (bảo hành 3 - 6 tháng) ạ!\n\n"
                     f"• Kỹ thuật viên sẽ dùng đồng hồ cấp dòng chuyên dụng để đo vi mạch và xác định chính xác nguyên nhân lỗi (do kiệt pin, chân sạc hay chập IC nguồn).\n"
                     f"• Kiểm tra máy và tư vấn phương án khắc phục là **HOÀN TOÀN MIỄN PHÍ 100%** — anh/chị đồng ý giá mới tiến hành sửa, không sửa không mất phí nào ạ!\n\n"
                     f"Anh/chị đang ở gần chi nhánh Quận 1 (TP.HCM) hay Đống Đa (Hà Nội) hơn ạ?"
@@ -799,7 +799,7 @@ class MultiTurnResolver:
                     svc_name = title or (content.splitlines()[0] if content else "Dịch vụ")
                     lines.append(f"• **{svc_name}**: **{price_str}**")
 
-                lines.append("\n💡 **Cam kết tại RepairFlow:**")
+                lines.append("\n💡 **Cam kết tại FixMate:**")
                 lines.append("- Giá trọn gói công tháo lắp, kiểm tra máy MIỄN PHÍ 100%.")
                 lines.append("- Xem trực tiếp kỹ thuật viên thao tác, lấy ngay sau 30 - 60 phút.")
                 lines.append("- Bảo hành linh kiện chính hãng chu đáo từ 6 đến 12 tháng.\n")
@@ -810,11 +810,11 @@ class MultiTurnResolver:
             if dev_name in ('iPhone', 'Samsung Galaxy', 'Xiaomi / Redmi', 'Oppo', 'Vivo', 'Realme'):
                 return (
                     f"Dạ bên em nhận kiểm tra và sửa chữa hầu hết các dòng **{dev_name}** ạ! 📱✨\n\n"
-                    f"Để em báo giá linh kiện chuẩn và chính xác nhất, anh/chị cho em biết **đời máy cụ thể** _(ví dụ: iPhone 13 Pro, Samsung S23...)_ và **tình trạng máy đang gặp phải** nhé ạ! *(Kiểm tra máy tại RepairFlow hoàn toàn MIỄN PHÍ 100% ạ)* 😊"
+                    f"Để em báo giá linh kiện chuẩn và chính xác nhất, anh/chị cho em biết **đời máy cụ thể** _(ví dụ: iPhone 13 Pro, Samsung S23...)_ và **tình trạng máy đang gặp phải** nhé ạ! *(Kiểm tra máy tại FixMate hoàn toàn MIỄN PHÍ 100% ạ)* 😊"
                 )
             return (
                 f"Dạ em đã ghi nhận thông tin dòng máy **{dev_name}** của mình rồi ạ! 📱✨\n\n"
-                f"Tại RepairFlow, bên em có sẵn đầy đủ linh kiện chính hãng cho dòng {dev_name} và kiểm tra máy hoàn toàn **MIỄN PHÍ 100%**.\n"
+                f"Tại FixMate, bên em có sẵn đầy đủ linh kiện chính hãng cho dòng {dev_name} và kiểm tra máy hoàn toàn **MIỄN PHÍ 100%**.\n"
                 f"Hiện tại máy của mình đang cần hỗ trợ dịch vụ nào (thay màn hình, thay pin, vệ sinh máy hay sửa chữa phần cứng) để em báo giá chi tiết cho mình nhé ạ!"
             )
 
@@ -853,7 +853,7 @@ class MultiTurnResolver:
                     return (
                         f"Dạ chia buồn cùng anh/chị, hiện tượng màn hình xuất hiện sọc ngang/dọc, đốm đen chảy mực hoặc đơ liệt cảm ứng là do phôi hiển thị bên trong đã bị tổn thương rồi ạ. 🥺\n\n"
                         f"Trường hợp này giải pháp an toàn và triệt để nhất là **thay nguyên cụm màn hình mới** ạ:\n"
-                        f"• Tại RepairFlow, bên em cam kết 100% màn hình chính hãng hoặc màn OLED chuẩn chất lượng cao.\n"
+                        f"• Tại FixMate, bên em cam kết 100% màn hình chính hãng hoặc màn OLED chuẩn chất lượng cao.\n"
                         f"• Anh/chị được ngồi quan sát **TRỰC TIẾP** kỹ thuật viên thay thế, lấy máy ngay sau **45 - 60 phút**.\n"
                         f"• Bảo hành điện tử từ **6 đến 12 tháng** (1-đổi-1 mới ngay nếu lỗi).\n\n"
                         + (f"Đối với {context.device_model}, anh/chị có muốn em hỗ trợ đặt lịch hẹn để chuẩn bị sẵn màn hình đón tiếp mình chu đáo không ạ?"
@@ -868,7 +868,7 @@ class MultiTurnResolver:
             if loc == 'hcm':
                 return (
                     "Dạ nếu anh/chị ở khu vực TP.HCM, chi nhánh thuận tiện nhất là tại:\n\n"
-                    "📍 **RepairFlow Bến Thành — Quận 1:**\n"
+                    "📍 **FixMate Bến Thành — Quận 1:**\n"
                     "- **Địa chỉ:** 123 Nguyễn Trãi, Phường Bến Thành, Quận 1, TP.HCM\n"
                     "- **Giờ mở cửa:** 08:00 - 21:00 (mở cửa xuyên suốt tất cả các ngày trong tuần, kể cả Thứ 7, Chủ Nhật và ngày Lễ)\n"
                     "- **Bãi đỗ xe:** Có chỗ đỗ xe máy và xe ô tô rộng rãi, nhân viên bảo vệ dắt xe MIỄN PHÍ 🚗🛵\n"
@@ -878,7 +878,7 @@ class MultiTurnResolver:
             elif loc == 'hn':
                 return (
                     "Dạ nếu anh/chị ở khu vực Hà Nội, chi nhánh thuận tiện nhất là tại:\n\n"
-                    "📍 **RepairFlow Đống Đa — Hà Nội:**\n"
+                    "📍 **FixMate Đống Đa — Hà Nội:**\n"
                     "- **Địa chỉ:** 456 Lê Duẩn, Phường Phương Liên, Quận Đống Đa, Hà Nội\n"
                     "- **Giờ mở cửa:** 08:00 - 21:00 (làm việc tất cả các ngày, kể cả Thứ 7, Chủ Nhật và Lễ Tết)\n"
                     "- **Bãi đỗ xe:** Có chỗ đỗ ô tô và xe máy rộng rãi, bảo vệ trông coi miễn phí 🚗🛵\n"
@@ -915,7 +915,7 @@ class MultiTurnResolver:
                             f"Thời gian làm trực tiếp chỉ 30 - 45 phút lấy liền tại chỗ. Anh/chị ghé giờ nào được ạ?"
                         )
                     return (
-                        f"Dạ kiểm tra máy, test độ chai pin và tối ưu phần mềm cho **{dev_name}** tại RepairFlow là **MIỄN PHÍ 100%** ạ! 😊\n\n"
+                        f"Dạ kiểm tra máy, test độ chai pin và tối ưu phần mềm cho **{dev_name}** tại FixMate là **MIỄN PHÍ 100%** ạ! 😊\n\n"
                         f"Nếu kiểm tra ra pin chai cần thay mới để máy mượt lại thì chi phí chỉ từ **450,000đ - 650,000đ** (lấy ngay 30 phút); còn lỗi phần mềm nhẹ thường chỉ **100,000đ - 200,000đ** (chỉ làm khi anh/chị đồng ý giá). Anh/chị có muốn ghé kiểm tra miễn phí không ạ?"
                     )
                 elif issue == 'screen_glass':
@@ -938,7 +938,7 @@ class MultiTurnResolver:
             elif followup == 'repairable':
                 issue_note = f" (lỗi **{context.issue_category}**)" if context.issue_category else ""
                 return (
-                    f"Dạ hoàn toàn **kiểm tra và sửa được bình thường** ạ! Với dòng **{dev_name}**{issue_note}, kỹ thuật viên RepairFlow sẽ kiểm tra trực tiếp tình trạng máy **MIỄN PHÍ 100%** rồi báo phương án và giá chính xác trước — anh/chị đồng ý mới làm, không sửa không mất phí nào ạ! 😊\n\n"
+                    f"Dạ hoàn toàn **kiểm tra và sửa được bình thường** ạ! Với dòng **{dev_name}**{issue_note}, kỹ thuật viên FixMate sẽ kiểm tra trực tiếp tình trạng máy **MIỄN PHÍ 100%** rồi báo phương án và giá chính xác trước — anh/chị đồng ý mới làm, không sửa không mất phí nào ạ! 😊\n\n"
                     + ("Anh/chị có muốn đặt lịch ghé cửa hàng kiểm tra ngay không ạ?" if context.issue_category else f"Hiện tại chiếc **{dev_name}** của mình đang bị tình trạng cụ thể như thế nào ạ?")
                 )
 
@@ -951,11 +951,11 @@ class MultiTurnResolver:
 
             elif followup == 'warranty':
                 return (
-                    f"Dạ chính sách bảo hành tại RepairFlow cho dịch vụ này rất chu đáo ạ:\n\n"
+                    f"Dạ chính sách bảo hành tại FixMate cho dịch vụ này rất chu đáo ạ:\n\n"
                     f"- Thay pin: Bảo hành **12 tháng 1-đổi-1 mới ngay** nếu chai pin hay sụt nguồn.\n"
                     f"- Thay màn hình / ép kính: Bảo hành từ **6 đến 12 tháng**.\n"
                     f"- Toàn bộ là bảo hành điện tử tiện lợi, tra cứu trực tiếp theo Số điện thoại của anh/chị.\n\n"
-                    f"Anh/chị hoàn toàn yên tâm khi sửa chữa tại RepairFlow nhé ạ! 😊"
+                    f"Anh/chị hoàn toàn yên tâm khi sửa chữa tại FixMate nhé ạ! 😊"
                 )
 
         # ─── CASE 5: Bot asked Booking (`ASK_BOOKING`), User confirmed ───────────
@@ -1003,13 +1003,13 @@ class MultiTurnResolver:
                 f"Dạ câu hỏi này rất thực tế ạ, bên em luôn tư vấn theo hướng **tiết kiệm và đáng tiền nhất** cho mình: 😊\n\n"
                 f"• **Nên sửa:** Nếu tổng chi phí sửa{dev_part} dưới **30% - 40% giá trị máy hiện tại** và các linh kiện chính (mainboard, màn hình) vẫn còn tốt — ví dụ chỉ thay pin (~450k - 650k), ép kính hoặc thay chân sạc — sửa xong dùng ổn định thêm 1 - 2 năm sẽ tiết kiệm hơn nhiều so với mua máy mới.\n"
                 f"• **Cân nhắc đổi máy:** Nếu máy đã quá cũ hoặc hư nặng cùng lúc nhiều bộ phận lớn (hư cả màn + main) khiến tiền sửa tiệm cận giá mua máy khác.\n\n"
-                f"💡 **Kiểm tra lỗi và báo giá tại RepairFlow hoàn toàn MIỄN PHÍ 100%** — anh/chị cứ mang máy qua hoặc nhắn em **tên máy + tình trạng lỗi**, em ước lượng chi phí luôn để anh/chị dễ cân nhắc nhé ạ!"
+                f"💡 **Kiểm tra lỗi và báo giá tại FixMate hoàn toàn MIỄN PHÍ 100%** — anh/chị cứ mang máy qua hoặc nhắn em **tên máy + tình trạng lỗi**, em ước lượng chi phí luôn để anh/chị dễ cân nhắc nhé ạ!"
             )
 
         # 3. Trade-in / Selling old device
         if any(k in msg_norm for k in ['thu mua', 'mua lai may', 'ban lai may', 'ban xac', 'thanh ly may', 'thu cu doi moi']):
             return (
-                "Dạ cảm ơn anh/chị đã hỏi ạ! Hiện tại **RepairFlow chuyên sâu 100% về kiểm tra, bảo dưỡng và sửa chữa** điện thoại, laptop, tablet nên bên em **chưa triển khai dịch vụ thu mua máy cũ hoặc bán máy mới** ạ. 🙏\n\n"
+                "Dạ cảm ơn anh/chị đã hỏi ạ! Hiện tại **FixMate chuyên sâu 100% về kiểm tra, bảo dưỡng và sửa chữa** điện thoại, laptop, tablet nên bên em **chưa triển khai dịch vụ thu mua máy cũ hoặc bán máy mới** ạ. 🙏\n\n"
                 "Tuy nhiên, nếu anh/chị cần kiểm tra tình trạng linh kiện máy cũ, thay pin hay ép kính cho đẹp trước khi nhượng lại hoặc để tiếp tục dùng ổn định thì kỹ thuật viên hỗ trợ kiểm tra **MIỄN PHÍ 100%** luôn nhé ạ! 😊"
             )
 
@@ -1020,8 +1020,8 @@ class MultiTurnResolver:
             'chon mua iphone', 'tu van chon mua', 'tu van mua may moi', 'mua may nao'
         ]):
             return (
-                "Dạ hiện tại **RepairFlow là trung tâm kỹ thuật chuyên sửa chữa & bảo dưỡng thiết bị**, bên em không kinh doanh bán lẻ điện thoại hay laptop mới/cũ ạ! 🙏\n\n"
-                "Tuy vậy, nếu anh/chị đang định mua máy lướt/cũ bên ngoài và cần thợ check độ zin (pin, màn hình, mainboard), hoặc sau này sử dụng cần thay pin, ép kính, vệ sinh bảo dưỡng thì cứ ghé RepairFlow — kiểm tra **MIỄN PHÍ 100%** rất chu đáo ạ! 😊"
+                "Dạ hiện tại **FixMate là trung tâm kỹ thuật chuyên sửa chữa & bảo dưỡng thiết bị**, bên em không kinh doanh bán lẻ điện thoại hay laptop mới/cũ ạ! 🙏\n\n"
+                "Tuy vậy, nếu anh/chị đang định mua máy lướt/cũ bên ngoài và cần thợ check độ zin (pin, màn hình, mainboard), hoặc sau này sử dụng cần thay pin, ép kính, vệ sinh bảo dưỡng thì cứ ghé FixMate — kiểm tra **MIỄN PHÍ 100%** rất chu đáo ạ! 😊"
             )
 
         # 5. Service trust / quality reassurance questions ('uy tín không', 'luộc đồ không', 'linh kiện zin không')
@@ -1030,7 +1030,7 @@ class MultiTurnResolver:
             'luoc do', 'trao do', 'zin khong', 'chinh hang khong', 'tin tuong'
         ]):
             return (
-                "Dạ anh/chị hoàn toàn yên tâm khi gửi gắm máy tại **RepairFlow** ạ! 🛡️✨\n\n"
+                "Dạ anh/chị hoàn toàn yên tâm khi gửi gắm máy tại **FixMate** ạ! 🛡️✨\n\n"
                 "• **Minh bạch 100%:** Với các lỗi thay pin, màn hình, ép kính, chân sạc..., anh/chị được **ngồi xem trực tiếp** kỹ thuật viên làm và lấy ngay sau 30 - 60 phút.\n"
                 "• **Cam kết không tráo linh kiện:** Nếu cần để máy đo main chuyên sâu, khách hàng được **ký tên & chụp ảnh niêm phong** lên từng linh kiện (bồi thường gấp 10 lần nếu có tráo đổi).\n"
                 "• **Linh kiện chuẩn + bảo hành điện tử:** 100% linh kiện chính hãng, bảo hành **6 - 12 tháng 1-đổi-1** và kiểm tra lỗi hoàn toàn **MIỄN PHÍ** ạ!"
@@ -1128,7 +1128,7 @@ class MultiTurnResolver:
                 f"Dạ bên em có tiếp nhận kiểm tra và sửa chữa dòng **{display_dev}** ạ! 📱💻\n\n"
                 f"Không biết chiếc **{display_dev}** của anh/chị hiện đang gặp tình trạng gì "
                 f"_(vỡ kính/màn hình, chai pin, lỗi sạc, đơ lag hay cần báo giá dịch vụ gì)_ để em hỗ trợ tư vấn chuẩn nhất cho mình ạ? 😊\n"
-                f"*(Kiểm tra & báo giá tại RepairFlow hoàn toàn **MIỄN PHÍ 100%** ạ)*"
+                f"*(Kiểm tra & báo giá tại FixMate hoàn toàn **MIỄN PHÍ 100%** ạ)*"
             )
 
         # 5a. General "is it repairable?" without naming device
@@ -1136,7 +1136,7 @@ class MultiTurnResolver:
             return (
                 "Dạ bên em chuyên nhận kiểm tra và sửa chữa hầu hết các dòng **điện thoại (iPhone, Samsung, Oppo, Xiaomi...), Laptop/MacBook, iPad và Smartwatch** ạ! 🔧✨\n\n"
                 "Anh/chị đang dùng **máy gì** và máy hiện **đang gặp tình trạng lỗi nào** _(vỡ kính, sọc màn, chai pin, sạc không vào, sập nguồn...)_ "
-                "để em kiểm tra khả năng xử lý và báo chi phí dự kiến cho mình nhé ạ! *(Kiểm tra lỗi tại RepairFlow hoàn toàn MIỄN PHÍ 100%)*"
+                "để em kiểm tra khả năng xử lý và báo chi phí dự kiến cho mình nhé ạ! *(Kiểm tra lỗi tại FixMate hoàn toàn MIỄN PHÍ 100%)*"
             )
 
         # 5b. Price inquiry missing device model (when not answered by context)
@@ -1153,12 +1153,12 @@ class MultiTurnResolver:
                 )
             if cur_issue == 'screen_glass':
                 return (
-                    "Dạ chi phí ép mặt kính ngoài tại RepairFlow chỉ từ **450,000đ - 850,000đ** tùy đời máy _(giữ nguyên màn zin và bảo hành 12 tháng keo bọt)_ ạ! ✨\n\n"
+                    "Dạ chi phí ép mặt kính ngoài tại FixMate chỉ từ **450,000đ - 850,000đ** tùy đời máy _(giữ nguyên màn zin và bảo hành 12 tháng keo bọt)_ ạ! ✨\n\n"
                     "Anh/chị đang dùng **đời máy nào** để em kiểm tra bảng giá chuẩn gửi mình nhé?"
                 )
             if cur_issue == 'battery' or 'pin' in msg_norm:
                 return (
-                    "Dạ chi phí thay pin chính hãng tại RepairFlow bảo hành **12 tháng 1-đổi-1** và lấy ngay trong ngày ạ: 🔋\n\n"
+                    "Dạ chi phí thay pin chính hãng tại FixMate bảo hành **12 tháng 1-đổi-1** và lấy ngay trong ngày ạ: 🔋\n\n"
                     "• **Pin điện thoại (iPhone, Samsung...):** Chỉ từ **450,000đ - 650,000đ**.\n"
                     "• **Pin Laptop / MacBook:** Từ **950,000đ - 1,850,000đ**.\n\n"
                     "Anh/chị đang dùng **máy gì** để em báo mức giá chính xác theo model nhé ạ?"
@@ -1201,7 +1201,7 @@ class MultiTurnResolver:
             if cur_issue == 'battery':
                 return (
                     f"Dạ tình trạng pin chai nhanh tụt hoặc báo bảo trì dùng rất bất tiện ạ (nếu có dấu hiệu phồng nhẹ thì mình nên thay sớm cho an toàn màn hình nhé)! 🔋\n\n"
-                    f"Thay pin điện thoại tại RepairFlow từ **450,000đ - 650,000đ** (Laptop từ **950,000đ - 1,850,000đ**), lấy ngay sau **20 - 45 phút** và bảo hành **12 tháng 1-đổi-1**.\n"
+                    f"Thay pin điện thoại tại FixMate từ **450,000đ - 650,000đ** (Laptop từ **950,000đ - 1,850,000đ**), lấy ngay sau **20 - 45 phút** và bảo hành **12 tháng 1-đổi-1**.\n"
                     f"Anh/chị đang dùng {device_hint} để em báo đúng giá pin giúp mình ạ?"
                 )
             if cur_issue == 'no_power' or any(k in msg_norm for k in ['tu nhien tat', 'tu tat nguon', 'tat ngum']):

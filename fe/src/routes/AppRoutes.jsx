@@ -64,7 +64,7 @@ const PageFallback = () => (
 );
 
 // Login guard: If user is already logged in, redirect them into their portal
-const LoginGuard = () => {
+const LoginGuard = ({ initialMode = 'login' }) => {
   const { isAuthenticated, role, loading } = useAuth();
   if (loading) return null;
   if (isAuthenticated) {
@@ -72,7 +72,7 @@ const LoginGuard = () => {
     if (role === 'Technician') return <Navigate to="/tech/tasks" replace />;
     if (role === 'Customer') return <Navigate to="/customer/orders" replace />;
   }
-  return <LoginPage />;
+  return <LoginPage initialMode={initialMode} />;
 };
 
 export const AppRoutes = () => {
@@ -91,7 +91,8 @@ export const AppRoutes = () => {
         </Route>
 
         {/* Auth */}
-        <Route path="/login" element={<LoginGuard />} />
+        <Route path="/login" element={<LoginGuard initialMode="login" />} />
+        <Route path="/register" element={<LoginGuard initialMode="register" />} />
 
         {/* Protected Routes */}
         <Route element={<ProtectedRoute />}>

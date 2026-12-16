@@ -1,4 +1,4 @@
-# Hệ Thống Chi Nhánh & Tiện Ích Khách Hàng — RepairFlow
+# Hệ Thống Chi Nhánh & Tiện Ích Khách Hàng — FixMate
 
 ## 1. Danh Sách Chi Nhánh Cửa Hàng
 - **Chi nhánh TP. Hồ Chí Minh:**

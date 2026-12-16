@@ -1626,7 +1626,7 @@ const deliverOrder = async (orderId, rawBody, currentUser) => {
     customerId = lockedOrder.customer_id;
     technicianId = lockedOrder.technician_id;
     customerMessage =
-      `Đơn #${orderCode} (${deviceTitle}) đã được ${staffName} (${staffRoleLabel}) bàn giao cho ${effectiveReceiverName}${is_proxy_receiver ? ` (${receiverModeLabel})` : ''}${effectiveReceiverPhone ? ` - SĐT: ${effectiveReceiverPhone}` : ''}. ${payStatusLabel}. Cảm ơn quý khách đã tin tưởng RepairFlow!`;
+      `Đơn #${orderCode} (${deviceTitle}) đã được ${staffName} (${staffRoleLabel}) bàn giao cho ${effectiveReceiverName}${is_proxy_receiver ? ` (${receiverModeLabel})` : ''}${effectiveReceiverPhone ? ` - SĐT: ${effectiveReceiverPhone}` : ''}. ${payStatusLabel}. Cảm ơn quý khách đã tin tưởng FixMate!`;
 
     await transaction.commit();
   } catch (err) {

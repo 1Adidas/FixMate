@@ -1,4 +1,4 @@
-# Cẩm Nang Chẩn Đoán Lỗi Kỹ Thuật & Bảng Giá Giải Pháp Sửa Chữa — RepairFlow
+# Cẩm Nang Chẩn Đoán Lỗi Kỹ Thuật & Bảng Giá Giải Pháp Sửa Chữa — FixMate
 
 ## 1. Lỗi Màn Hình: Sọc Màn Hình (Sọc Xanh, Sọc Trắng, Sọc Hồng), Chảy Mực, Đốm Đen
 - **Dấu hiệu nhận biết:** Màn hình xuất hiện đường kẻ sọc dọc/ngang (sọc xanh lá, sọc trắng, sọc hồng), loang mực tím/đen, chớp nháy, hoặc tối đen hoàn toàn.
@@ -7,7 +7,7 @@
   - Một số dòng máy bị lỗi nhiệt cổ cáp màn hình trong quá trình sử dụng lâu ngày.
 - **Giải pháp kỹ thuật chuẩn xác:**
   - Trường hợp này **BẮT BUỘC PHẢI THAY NGUYÊN CỤM MÀN HÌNH MỚI CHÍNH HÃNG** (Tuyệt đối không ép kính được vì ép kính chỉ xử lý mặt kính ngoài vỡ nứt, không sửa được tấm nền hiển thị đã bị sọc/chảy mực).
-- **Chi phí niêm yết tại hệ thống RepairFlow:**
+- **Chi phí niêm yết tại hệ thống FixMate:**
   - Màn hình Laptop (Dell, Asus, HP, Lenovo, Acer, MacBook từ 14 inch - 15.6 inch): từ **1,100,000đ** đến **2,200,000đ** (tùy độ phân giải HD/FHD/144Hz, bảo hành 6 - 12 tháng).
   - Màn hình iPhone chính hãng: từ **1,200,000đ** (iPhone 11) đến **4,800,000đ** (iPhone 15 Pro Max) tùy dòng máy và loại màn (OLED zin / bóc máy).
   - Màn hình Samsung Galaxy: từ **650,000đ** đến **4,500,000đ** (dòng cao cấp S23/S24 Ultra).
@@ -24,11 +24,11 @@
 
 ## 3. Lỗi Pin: Chai Pin, Phù Pin, Pin Phồng Nguy Hiểm, Tụt Pin Nhanh, Nóng Máy
 - **Cảnh báo nguy hiểm khi pin phồng:** Pin phồng (phù pin) **CỰC KỲ NGUY HIỂM** do phản ứng hóa học sinh khí bên trong cell pin bị lỗi. Nguy cơ cháy nổ cao nếu bị đè nén hoặc tiếp tục sạc, đồng thời làm cong vênh sườn máy, vỡ nắp lưng và hỏng màn hình.
-- **Biện pháp khẩn cấp:** Tuyệt đối KHÔNG tiếp tục cắm sạc, tắt nguồn thiết bị, không ấn đè vào màn hình/nắp lưng và mang ngay đến RepairFlow để KTV tháo bỏ pin an toàn và thay thế kịp thời.
+- **Biện pháp khẩn cấp:** Tuyệt đối KHÔNG tiếp tục cắm sạc, tắt nguồn thiết bị, không ấn đè vào màn hình/nắp lưng và mang ngay đến FixMate để KTV tháo bỏ pin an toàn và thay thế kịp thời.
 - **Dấu hiệu nhận biết khác:** Pin tụt nhanh bất thường, máy nóng ran khi sử dụng, pin ảo (nhảy % pin), tự sập nguồn khi còn 20 - 30%.
 - **Nguyên nhân kỹ thuật:** Cell pin chai quá mức sau 500-800 lần sạc, sạc qua đêm liên tục hoặc dùng củ sạc kém chất lượng.
 - **Giải pháp kỹ thuật:** Thay pin dung lượng chuẩn hoặc dung lượng cao chính hãng (Pisen, Deji, chuẩn bóc máy Apple/Samsung).
-- **Chi phí niêm yết tại RepairFlow:**
+- **Chi phí niêm yết tại FixMate:**
   - Pin iPhone: từ **450,000đ - 950,000đ** (Bảo hành 12 tháng 1-đổi-1 mới ngay).
   - Pin Samsung / Xiaomi / Oppo: từ **350,000đ - 600,000đ**.
   - Pin Laptop Dell / Asus / HP / MacBook: từ **750,000đ - 1,850,000đ**.
@@ -47,7 +47,7 @@
 - **Dấu hiệu nhận biết:** Quạt tản nhiệt quay rú to liên tục, nhiệt độ CPU cao trên 85-90 độ, máy bị đơ lag, tự ngắt nguồn khi chơi game hoặc render đồ họa.
 - **Nguyên nhân kỹ thuật:** Bụi bẩn bám kín khe tản nhiệt và cánh quạt, keo tản nhiệt CPU/GPU bị khô cứng sau 1-2 năm sử dụng.
 - **Giải pháp kỹ thuật:** Vệ sinh toàn diện linh kiện máy, tra keo tản nhiệt cao cấp Arctic MX-4.
-- **Chi phí niêm yết tại RepairFlow:** **250,000đ** trọn gói cho Laptop (thời gian làm 30 - 45 phút, khách ngồi xem trực tiếp).
+- **Chi phí niêm yết tại FixMate:** **250,000đ** trọn gói cho Laptop (thời gian làm 30 - 45 phút, khách ngồi xem trực tiếp).
 
 ## 6. Lỗi Bàn Phím Laptop: Liệt Phím, Kẹt Phím, Nhảy Phím
 - **Dấu hiệu nhận biết:** Một hoặc nhiều phím bấm không ăn, phím bị kẹt tự động gõ liên tục, hoặc đổ nước/cà phê vào bàn phím.
