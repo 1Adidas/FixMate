@@ -40,14 +40,18 @@ flowchart LR
     FE["Frontend (React 19 + Vite)<br/>http://localhost:5173"]
     BE["Backend API (Node.js + Express + Socket.IO)<br/>http://localhost:5000"]
     AI["AI Service (Python FastAPI)<br/>http://localhost:8000"]
+    CHROMA[("ChromaDB<br/>Vector Store")]
+    GEMINI["Gemini API (LangChain)<br/>Xoay vòng đa Key"]
     OLLAMA["Ollama Local LLM<br/>qwen2.5:1.5b (:11434)"]
     DB[("MySQL 8.0<br/>repair_system_db (:3306)")]
 
     FE <-->|"REST API + Socket.IO"| BE
     BE <-->|"Sequelize ORM"| DB
     BE <-->|"Proxy /api/ai/* + X-AI-Admin-Key"| AI
+    AI <-->|"Hybrid Vector Search"| CHROMA
     AI <-->|"PyMySQL (Direct Knowledge + Agent)"| DB
-    AI <-->|"HTTP /api/chat (Fallback nếu tắt)"| OLLAMA
+    AI -->|"Ưu tiên 1"| GEMINI
+    AI -->|"Fallback nếu hết quota/mất mạng"| OLLAMA
 ```
 
 ---
@@ -57,13 +61,14 @@ flowchart LR
 ### 1. Khách vãng lai (Public — không cần đăng nhập)
 - Xem trang chủ giới thiệu, danh mục dịch vụ & bảng giá công khai (`/services`), tin tức công nghệ (`/news`).
 - **Đặt lịch sửa chữa trực tuyến** (`/booking`) và **Tra cứu tiến độ đơn hàng** bằng Mã đơn / SĐT (`/tracking`).
-- **Đăng ký tài khoản** khách hàng (`/register` hoặc tab Đăng ký tại `/login`).
+- **Đăng ký & Khôi phục mật khẩu**: Tự tạo tài khoản khách hàng (`/register` hoặc tab Đăng ký tại `/login`) và gửi yêu cầu khôi phục mật khẩu tới Quản trị viên.
 - Tương tác 24/7 với **Trợ lý AI Chatbot** (tư vấn lỗi, báo giá tham khảo, tra cứu đơn, đặt lịch trực tiếp qua chat).
 
 ### 2. Khách hàng (`Customer` — `/customer/*`)
 - Quản lý hồ sơ cá nhân, đổi mật khẩu (`/customer/settings`).
 - Quản lý danh sách thiết bị cá nhân (`/customer/devices`).
-- Đặt lịch sửa chữa (`/customer/booking`), theo dõi danh sách & tiến độ đơn hàng, hủy đơn khi còn ở trạng thái cho phép (`/customer/orders`).
+- Đặt lịch sửa chữa (`/customer/booking`), theo dõi danh sách & tiến độ đơn hàng, **xác nhận báo giá sửa chữa**, hủy đơn khi còn ở trạng thái cho phép (`/customer/orders`).
+- Gửi yêu cầu **hỗ trợ / khiếu nại bảo hành** trực tuyến và chat với Trợ lý AI (`/customer/support`).
 - Xem lịch sử sửa chữa & **Sổ bảo hành điện tử** (`/customer/warranty`).
 - Đánh giá sao & nhận xét chất lượng dịch vụ sau khi hoàn thành.
 - Nhận thông báo tiến độ thời gian thực qua WebSocket (`/customer/notifications`).
@@ -79,8 +84,8 @@ flowchart LR
 - Giám sát toàn bộ đơn sửa chữa (`/admin/orders`), phân công KTV thủ công hoặc dùng **AI Dispatch** gợi ý KTV tối ưu.
 - Quản lý người dùng (`/admin/users`), đội ngũ KTV (`/admin/technicians`), khách hàng (`/admin/customers`) và cấu hình phân quyền RBAC (`/admin/roles`).
 - Quản lý kho linh kiện & nhập kho (`/admin/inventory`), dịch vụ (`/admin/services`), danh mục & thương hiệu (`/admin/categories`), đánh giá khách hàng (`/admin/reviews`).
-- **Quản trị tri thức AI Chatbot**: quản lý FAQ (`/admin/chatbot`), upload & đồng bộ tài liệu tri thức `.pdf/.docx/.txt/.md` (`/admin/ai-knowledge`), theo dõi trạng thái LLM.
-- Cấu hình thông tin cửa hàng, hotline, địa chỉ (`/admin/settings`).
+- **Quản trị tri thức AI Chatbot**: quản lý FAQ (`/admin/chatbot`), upload & đồng bộ tài liệu tri thức `.pdf/.docx/.txt/.md` vào **ChromaDB** (`/admin/ai-knowledge`), theo dõi trạng thái Gemini/Ollama.
+- Xem **Nhật ký hoạt động hệ thống** (`/admin/logs`) và cấu hình thông tin cửa hàng, hotline, địa chỉ (`/admin/settings`).
 
 ---
 
@@ -89,8 +94,8 @@ flowchart LR
 | Phân hệ | Công nghệ & Thư viện |
 | :--- | :--- |
 | **Frontend (`fe/`)** | React 19, Vite 8, React Router v7, Tailwind CSS 3, Axios, Socket.IO Client, Recharts, Lucide React, React Hot Toast |
-| **Backend (`be/`)** | Node.js, Express 4, Sequelize 6, MySQL2, Socket.IO 4, JWT (`jsonwebtoken`), `bcryptjs`, Joi, Multer (kèm kiểm tra Magic Bytes), Helmet, CORS |
-| **AI Service (`ai/`)** | Python, FastAPI, Uvicorn, PyMySQL, Pydantic, HTTPX, PyPDF2, `docx2txt`, Ollama Local LLM (`qwen2.5:1.5b`) + Hybrid Knowledge Retrieval & Agent State Machine |
+| **Backend (`be/`)** | Node.js, Express 4, Sequelize 6, MySQL2, Socket.IO 4, JWT (`jsonwebtoken`), `bcryptjs`, Joi, Multer (kiểm tra Magic Bytes), Rate Limit 2 lớp (Sliding Window + `CF-Connecting-IP`), Helmet, CORS |
+| **AI Service (`ai/`)** | Python, FastAPI, Uvicorn, PyMySQL, **ChromaDB**, **LangChain** (`langchain-google-genai`), **Gemini API** (`gemini-3.5-flash-lite` xoay vòng đa key), Ollama Local LLM (`qwen2.5:1.5b` fallback), PyPDF2, `docx2txt` |
 | **Cơ sở dữ liệu** | MySQL 8.0 / MariaDB (21 bảng trong `repair_system_db.sql`) |
 
 ---
@@ -219,6 +224,9 @@ AI_PORT=8000
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:1.5b
 
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_API_KEYS=key1,key2,key3,key4
+
 BE_API_URL=http://localhost:5000/api
 AI_INTERNAL_API_KEY=fixmate_internal_secret_key_match_with_ai_env
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost:5000
@@ -263,7 +271,7 @@ Cài đặt thư viện và chạy server:
 pip install -r requirements.txt
 
 # Nếu dùng Python 3.13 / 3.14 (tránh lỗi build pydantic==2.9.2):
-pip install fastapi "uvicorn[standard]" pymysql python-dotenv pydantic httpx python-multipart PyPDF2 docx2txt requests
+pip install fastapi "uvicorn[standard]" pymysql python-dotenv pydantic httpx python-multipart PyPDF2 docx2txt requests chromadb google-genai langchain-core langchain-google-genai
 
 # Khởi chạy AI Service:
 python main.py
