@@ -21,8 +21,8 @@ from .validator import (
     detect_invalid_or_misleading, validate_customer_name,
     validate_phone_number, validate_device_model,
     validate_issue_description, validate_expected_date,
-    is_newer_unlisted_device
 )
+from .conversation_memory import is_affirmative_booking
 
 logger = logging.getLogger(__name__)
 
@@ -292,10 +292,16 @@ def extract_booking_info(message: str) -> dict:
                 'hết', 'bảo hành', 'kiểm tra', 'quạt', 'pin', 'màn hình', 'nguồn', 'rè', 'treo',
                 'bị', 'gặp', 'có', 'hỏng', 'hư', 'lỗi', 'đang', 'sẽ', 'nhờ', 'xem', 'lấy', 'cho',
                 'về', 'sọc', 'vỡ', 'nứt', 'liệt', 'cháy', 'chai', 'nóng', 'kêu', 'chờ', 'bi',
-                'mang', 'dem', 'gui', 'qua', 'ghe', 'toi', 'den', 'di', 'co', 'biet', 'bao', 'nho', 'dinh'
+                'mang', 'dem', 'gui', 'qua', 'ghe', 'toi', 'den', 'di', 'co', 'biet', 'bao', 'nho', 'dinh',
+                'gói', 'goi', 'dịch vụ', 'dich vu', 'combo'
             ]
             raw_no_acc = remove_accents(raw_name.lower())
-            verb_exclusions = ['mang', 'dem', 'gui', 'qua', 'ghe', 'toi', 'den', 'di', 'co', 'biet', 'bao', 'nho', 'muon', 'can', 'dinh', 'lay', 'chay', 'bi', 'gap', 'hong', 'hu', 'loi', 'dang', 'se', 'xem', 'cho', 've', 'soc', 'vo', 'nut', 'liet', 'chai', 'nong', 'keu', 'tam']
+            verb_exclusions = [
+                'mang', 'dem', 'gui', 'qua', 'ghe', 'toi', 'den', 'di', 'co', 'biet', 'bao', 'nho',
+                'muon', 'can', 'dinh', 'lay', 'chay', 'bi', 'gap', 'hong', 'hu', 'loi', 'dang', 'se',
+                'xem', 'cho', 've', 'soc', 'vo', 'nut', 'liet', 'chai', 'nong', 'keu', 'tam',
+                'minh', 'anh', 'chi', 'em', 'ban', 'goi', 'goi do', 'goi do di', 'goi nay', 'dich vu', 'dich vu do'
+            ]
             if (len(raw_name) >= 2 
                 and not any(w in raw_name.lower() for w in invalid_words)
                 and not any(w == raw_no_acc for w in verb_exclusions)):
@@ -303,6 +309,24 @@ def extract_booking_info(message: str) -> dict:
                 if is_name_ok:
                     info['name'] = raw_name.title()
                     break
+
+    if 'name' not in info and 'phone' in info and phone_match:
+        cand_left = msg.replace(phone_match.group(0), ' ')
+        cand_left = DATE_PATTERN.sub(' ', cand_left)
+        cand_left = re.sub(r'\b(?:sđt|sdt|phone|đt|dt|số|ngày|ngay|hôm\s+nay|hom\s+nay|ngày\s+mai|ngay\s+mai)\b', ' ', cand_left, flags=re.IGNORECASE)
+        cand_left = re.sub(r'[,.\-:/;]+', ' ', cand_left)
+        cand_left = re.sub(r'\s+', ' ', cand_left).strip()
+        cand_words = cand_left.split()
+        if 2 <= len(cand_words) <= 4:
+            cand_lower = cand_left.lower()
+            cand_no_acc = remove_accents(cand_lower)
+            if (
+                not any(w in cand_lower for w in ['đặt lịch', 'sửa máy', 'iphone', 'samsung', 'laptop', 'thay', 'pin', 'màn hình', 'vệ sinh', 'kiểm tra'])
+                and not any(w == cand_no_acc for w in ['ok', 'oke', 'chot', 'dat lich'])
+            ):
+                is_name_ok, _ = validate_customer_name(cand_left)
+                if is_name_ok:
+                    info['name'] = cand_left.title()
 
     # 4. Device Brand
     brand_id, brand_name = None, None
@@ -321,7 +345,7 @@ def extract_booking_info(message: str) -> dict:
         r'\b(galaxy\s*watch\s*(?:\d+(?:\s*(?:classic|pro))?)?)\b',
         r'\b(garmin\s+[a-z0-9\-]+)\b',
         r'\b((?:iphone|ip)\s*(?:\d{1,2}(?:e)?(?:\s*(?:pro\s*max|promax|prm|pro|plus|mini|air))?|xs\s*max|xs|xr|x|se))\b',
-        r'\b(?:con|máy|chiếc)?\s*((?:(?:ip|iphone)\s*)?(?:1[1-7]|xs\s*max|xs|xr|x|se)\s*(?:pro\s*max|promax|prm|pro|plus|mini|air)?)\b',
+        r'(?<![/\-\d])\b((?:1[1-7]|xs\s*max|xs|xr|x|se)\s+(?:pro\s*max|promax|prm|pro|plus|mini|air))\b',
         r'\b(samsung\s+(?:galaxy\s+)?(?:s\d{2}(?:\s*ultra|\s*plus|\s*\+)?|z\s*fold\s*\d|z\s*flip\s*\d|a\d{2}|m\d{2}))\b',
         r'\b((?:samsung\s+)?s2[0-6](?:\s*(?:ultra|plus|\+))?)\b',
         r'\b(galaxy\s+(?:s\d{2}(?:\s*ultra|\s*plus|\s*\+)?|z\s*fold\s*\d|z\s*flip\s*\d|a\d{2}|m\d{2}))\b',
@@ -553,6 +577,30 @@ def is_order_tracking_query(message: str) -> bool:
     return False
 
 
+def is_booking_capability_question(message: str) -> bool:
+    """A question about whether/when visiting is needed is not a booking command."""
+    if not message:
+        return False
+    normalized = remove_accents(message.lower())
+    asks_capability = any(term in normalized for term in (
+        'duoc khong', 'duoc ko', 'duoc k', 'co duoc khong', 'co the khong',
+        'co nhan khong', 'co nhan ko', 'co ho tro khong', 'co can khong',
+        'co nen khong', 'co phai khong',
+        'lam sao', 'huong dan', 'cach dat lich', 'cach nao', 'nhu the nao',
+    )) or bool(re.search(
+        r'\b(?:co can|co nen|co phai|lieu co)\b.*?\b(?:dat lich|dat hen|hen lich)\b.*?\b(?:khong|ko|k)\b',
+        normalized,
+    ))
+    if not asks_capability:
+        return False
+    # Polite direct commands remain booking requests: "đặt lịch giúp mình được không".
+    direct_request = any(term in normalized for term in (
+        'giup minh', 'giup anh', 'giup chi', 'giup em', 'cho minh dat',
+        'cho anh dat', 'cho chi dat', 'cho em dat', 'hay dat lich',
+    ))
+    return not direct_request
+
+
 def is_natural_booking_request(message: str) -> bool:
     """
     Check if the user wants to book or bring their device in for repair using natural human language.
@@ -565,6 +613,24 @@ def is_natural_booking_request(message: str) -> bool:
     msg_no_acc = remove_accents(msg_raw)
 
     if is_order_tracking_query(message):
+        return False
+
+    if is_booking_capability_question(message):
+        return False
+
+    # Questions about whether a repair/visit is needed are consultations,
+    # not consent to create a repair-intake request. Punctuation is optional
+    # because chat users often omit question marks or use teencode.
+    is_consultation_about_visit = bool(re.search(
+        r'\b(?:co can|co nen|co phai|lieu co|can phai|co bat buoc|nen|can)\b'
+        r'.{0,90}\b(?:mang|dem|dua|gui|ghe|kiem tra|sua|thay)\b'
+        r'.{0,45}\b(?:khong|ko|k|chua)\b',
+        msg_no_acc,
+    )) or bool(re.search(
+        r'\b(?:co can|co nen|co phai|lieu co|can phai|co bat buoc)\b',
+        msg_no_acc,
+    ))
+    if is_consultation_about_visit:
         return False
 
     explicit_booking_phrases = [
@@ -592,8 +658,9 @@ def is_natural_booking_request(message: str) -> bool:
     if re.search(r'\b(?:dem|mang|gui)\b.*?\b(?:qua|den|toi)\b.*?\b(?:sua|thay|kiem\s+tra|ve\s+sinh|bao\s+duong)\b', msg_no_acc):
         return True
 
-    # Intent to visit or bring: "muốn qua thay", "muốn qua sửa", "định qua sửa", "muốn đem máy qua vệ sinh"
-    if re.search(r'\b(?:muon|can|dinh)\b.*?\b(?:dem|mang|qua|ghe)\b.*?\b(?:sua|thay|kiem\s+tra|ve\s+sinh|cai)\b', msg_no_acc):
+    # Intent to visit or bring: "muốn qua thay", "muốn qua sửa", "định qua sửa".
+    # "Cần mang đi kiểm tra không?" was filtered above as a consultation.
+    if re.search(r'\b(?:muon|dinh)\b.*?\b(?:dem|mang|qua|ghe)\b.*?\b(?:sua|thay|kiem\s+tra|ve\s+sinh|cai)\b', msg_no_acc):
         has_price_query = any(k in msg_no_acc for k in ['bao nhieu', 'bao tien', 'gia ca', 'gia bao nhieu', 'het bao nhieu', 'bang gia'])
         if not has_price_query:
             return True
@@ -603,6 +670,67 @@ def is_natural_booking_request(message: str) -> bool:
         return True
 
     return False
+
+
+def is_followup_booking_request(message: str, context: Optional[object] = None) -> bool:
+    """
+    Detect follow-up booking phrases referring to a service/package discussed in prior turns,
+    e.g. 'lấy cho mình gói đó đi', 'chốt gói đó', 'đặt dịch vụ đó', 'làm gói này nhé'.
+    """
+    if not message:
+        return False
+    has_prior_context = bool(
+        context and (
+            getattr(context, 'issue_category', None)
+            or getattr(context, 'device_category', None)
+            or getattr(context, 'device_model', None)
+        )
+    )
+    if not has_prior_context:
+        return False
+
+    msg_no_acc = remove_accents(message.strip().lower())
+    # Do not hijack price/info questions like "lấy gói đó thì bao nhiêu tiền?"
+    if any(k in msg_no_acc for k in [
+        'bao nhieu', 'bao tien', 'gia ', 'bang gia', 'het bao nhieu',
+        'duoc khong', 'duoc ko', 'co bao hanh', 'bao lau', 'mat may phut'
+    ]):
+        return False
+
+    followup_patterns = [
+        r'\b(?:lay|chon|chot|dat|book|lam|dang\s+ky)\b.{0,24}\b(?:goi|dich\s+vu|combo)\s+(?:do|nay|kia|tren|vua\s+roi)\b',
+        r'\b(?:lay|chon|chot|dat|lam)\s+(?:cho\s+(?:minh|anh|em|toi|chi)\s+)?(?:goi|dich\s+vu)\s+(?:do|nay)\b',
+        r'\b(?:ok|oke|duoc|vay)\s*(?:,|\s)?\s*(?:lay|chot|dat|lam)\s+(?:goi\s+(?:do|nay)|vay\s+di|luon|nha|nhe|di)\b',
+        r'^(?:ok|oke|duoc|vay|da|vang)?\s*(?:chot|lay|dat|lam)\s+(?:vay\s+di|vay\s+nha|vay\s+nhe|luon\s+di|di|nha|nhe|don)?[.!?]*$',
+        r'^(?:lay|chon|chot|dat|lam)\s+(?:goi|dich\s+vu)\s+(?:do|nay)(?:\s+(?:di|nha|nhe|giup\s+\w+|cho\s+\w+))*[.!?]*$',
+    ]
+    return any(re.search(p, msg_no_acc) for p in followup_patterns)
+
+
+def is_affirmative_consent(message: str) -> bool:
+    """Detect short affirmative replies when bot asked for booking confirmation."""
+    if is_affirmative_booking(message):
+        return True
+    m_norm = remove_accents((message or "").strip().lower())
+    m_norm = re.sub(r'[.!?,~]+', '', m_norm).strip()
+    return m_norm in {
+        'chot', 'ok chot', 'oke chot', 'chot luon', 'chot nha', 'chot nhe',
+        'dat luon', 'ok dat', 'lam luon', 'tao don', 'ok tao don', 'vang dat di'
+    }
+
+
+def is_negative_booking_consent(message: str) -> bool:
+    """Detect short polite decline when asked whether to book the current service."""
+    if not message:
+        return False
+    m_norm = remove_accents(message.strip().lower())
+    m_norm = re.sub(r'[.!?,~]+', '', m_norm).strip()
+    return m_norm in {
+        'khong', 'ko', 'k', 'khong a', 'khong nha', 'khong nhe', 'da khong',
+        'thoi', 'thoi a', 'thoi nhe', 'de sau', 'thoi de sau', 'de sau di',
+        'chua can', 'khong dat', 'khong dat dau', 'thoi khong dat',
+        'chua dat', 'chua muon dat', 'khong can', 'thoi khong can'
+    }
 
 
 def is_user_inquiry(message: str, step: Optional[str] = None) -> bool:
@@ -661,6 +789,26 @@ def is_user_inquiry(message: str, step: Optional[str] = None) -> bool:
         'bi sao', 'bi lam sao', 'sao hong', 'sao loi', 'co nguy hiem', 'co anh huong'
     ]
     return any(kw in msg_no_acc for kw in question_kws)
+
+
+def _is_catalog_or_policy_question(message: str) -> bool:
+    """Let the catalog-aware RAG path answer business questions during a booking."""
+    normalized = remove_accents((message or "").lower())
+    business_terms = (
+        'danh muc dich vu', 'dich vu nao', 'bao nhieu', 'bao tien', 'bao gia',
+        'chi phi', 'gia ', 'bao hanh', 'phi kiem tra', 'mien phi', 'khuyen mai',
+        'giam gia', 'uu dai', 'tra gop', 'thanh toan', 'linh kien', 'chinh hang',
+        'mat du lieu', 'giu du lieu', 'dia chi', 'chi nhanh', 'o dau', 'gio mo cua',
+        'gio lam viec', 'mo cua', 'dong cua', 'hotline', 'co nhan sua', 'nhan sua',
+        'nhan thay', 'shop nhan', 'fixmate nhan', 'co sua', 'co thay', 'co lam',
+        'thay duoc', 'sua duoc', 'co ep kinh', 'thay cuong luc',
+    )
+    if any(term in normalized for term in business_terms):
+        return True
+    return (
+        any(mark in normalized for mark in ('?', ' duoc khong', ' duoc ko', ' co khong'))
+        and any(term in normalized for term in ('sua', 'thay', 'ep kinh', 'man hinh', 'pin', 'chan sac', 'dich vu'))
+    )
 
 
 # ─── Intent Detection ─────────────────────────────────────────────────────────
@@ -750,6 +898,9 @@ def detect_intent(message: str, session_state: dict) -> str:
         'duoc gi khong', 'được gì không', 'co duoc', 'có được', 'loi ich', 'lợi ích', 'uu tien gi'
     ])
     if has_discount_query:
+        return 'general_chat'
+
+    if is_booking_capability_question(message):
         return 'general_chat'
 
     if is_natural_booking_request(message):
@@ -846,17 +997,17 @@ def handle_order_lookup_by_code(message: str) -> str:
 
     # Status-specific advice
     if 'Chờ xác nhận' in status:
-        response += "\n\n⏳ _Đơn hàng đang chờ nhân viên liên hệ xác nhận thiết bị và tiếp nhận máy. Cửa hàng sẽ liên hệ anh/chị trong thời gian sớm nhất ạ!_"
+        response += "\n\n⏳ _Trạng thái trên hệ thống là đang chờ xác nhận. Thông tin này chưa xác nhận thời gian hoặc địa điểm tiếp nhận._"
     elif 'Đang sửa' in status or 'Đang kiểm tra' in status:
-        response += "\n\n🔧 _Kỹ thuật viên đang tiến hành kiểm tra & xử lý thiết bị của anh/chị. Em sẽ thông báo ngay khi hoàn tất ạ!_"
+        response += "\n\n🔧 _Theo trạng thái hệ thống, phiếu đang được kiểm tra hoặc xử lý._"
     elif 'Chờ linh kiện' in status:
-        response += "\n\n📦 _Thiết bị đang chờ linh kiện chính hãng về kho. Cửa hàng sẽ ưu tiên thay thế ngay khi linh kiện nhập về ạ!_"
+        response += "\n\n📦 _Theo trạng thái hệ thống, phiếu đang chờ linh kiện. Nguồn hiện tại không nêu xuất xứ linh kiện hoặc ngày dự kiến có hàng._"
     elif any(k in status for k in ['Hoàn thành', 'Đã sửa xong', 'Chờ giao']):
-        response += "\n\n🎉 _Máy của anh/chị đã sửa xong và kiểm tra hoàn tất! Anh/chị có thể ghé cửa hàng nhận máy bất cứ lúc nào nhé!_"
+        response += "\n\n🎉 _Theo trạng thái hệ thống, phiếu đã hoàn thành. Anh/chị vui lòng xác nhận thời gian và địa điểm nhận máy với cửa hàng trước khi ghé._"
     elif any(k in status for k in ['Bàn giao', 'Đã trả khách']):
         response += "\n\n✅ _Đơn hàng đã bàn giao hoàn tất cho quý khách. Cảm ơn anh/chị đã tin tưởng dịch vụ FixMate!_ 🙏"
     elif 'Hủy' in status:
-        response += "\n\n❌ _Đơn hàng này hiện ở trạng thái đã hủy. Nếu cần hỗ trợ thêm, anh/chị vui lòng liên hệ hotline 1800-6868 nhé!_"
+        response += "\n\n❌ _Theo trạng thái hệ thống, phiếu này đã bị hủy. Nếu thông tin chưa đúng, anh/chị vui lòng trao đổi với nhân viên qua kênh liên hệ chính thức của cửa hàng._"
 
     return response
 
@@ -903,27 +1054,16 @@ def handle_order_lookup_by_phone(phone: str) -> str:
 
 
 def handle_technician_check() -> str:
-    """Get technician availability info"""
+    """Avoid treating technician workload as a confirmed appointment calendar."""
     technicians = get_available_technicians()
 
     if not technicians:
-        return (
-            "Dạ, hiện em chưa lấy được thông tin kỹ thuật viên ạ. 😔\n"
-            "Anh/chị vui lòng gọi **1800-6868** để kiểm tra lịch trống nhé!"
-        )
+        return "Dạ hiện em chưa lấy được dữ liệu kỹ thuật viên, nên chưa thể xác nhận lịch trống ạ."
 
-    response = "👨‍🔧 **Kỹ thuật viên hiện tại:**\n"
-    for tech in technicians[:5]:
-        active = tech.get('active_orders', 0)
-        status = "🟢 Sẵn sàng" if active == 0 else f"🟡 Đang xử lý {active} đơn"
-        response += f"\n• **{tech['full_name']}** — {status}"
-
-    available_count = sum(1 for t in technicians if t.get('active_orders', 0) < 3)
-    response += (
-        f"\n\n✅ Hiện có **{available_count} KTV** sẵn sàng tiếp nhận đơn mới ạ!\n"
-        "📅 Anh/chị muốn đặt lịch không? Nhắn **\"Đặt lịch\"** là em hỗ trợ ngay nhé! 😊"
+    return (
+        "Dạ hệ thống có danh sách kỹ thuật viên, nhưng số đơn đang xử lý không phải lịch trống theo giờ. "
+        "Vì vậy em chưa thể xác nhận khung giờ tiếp nhận; cửa hàng cần xác nhận yêu cầu cụ thể của anh/chị ạ."
     )
-    return response
 
 
 # ─── Booking Flow (One-shot & Multi-turn) ─────────────────────────────────────
@@ -939,13 +1079,13 @@ def format_duplicate_booking_warning(order: dict, clean_phone: str, device_model
     expected_disp = ""
     if expected:
         try:
-            expected_disp = f"• **Ngày hẹn tiếp nhận / hoàn thành:** {expected}\n"
+            expected_disp = f"• **Ngày dự kiến hoàn thành ghi trong phiếu:** {expected}\n"
         except Exception:
             pass
 
     return (
-        "⚠️ **THÔNG BÁO: THIẾT BỊ NÀY ĐÃ ĐƯỢC ĐẶT LỊCH RỒI Ạ!**\n\n"
-        f"Hệ thống kiểm tra thấy số điện thoại **{clean_phone}** đã có đơn đặt lịch đang được xử lý cho thiết bị **{db_dev}**:\n\n"
+        "⚠️ **Thiết bị đã có phiếu tiếp nhận đang xử lý**\n\n"
+        f"Hệ thống tìm thấy số điện thoại **{clean_phone}** đã có phiếu cho thiết bị **{db_dev}**:\n\n"
         f"📋 **Thông tin đơn hàng hiện tại:**\n"
         f"• **Mã đơn hàng:** `{order_code}`\n"
         f"• **Thiết bị:** **{db_dev}**\n"
@@ -953,8 +1093,8 @@ def format_duplicate_booking_warning(order: dict, clean_phone: str, device_model
         f"• **Trạng thái hiện tại:** 🟡 **{status_name}**\n"
         f"• **Kỹ thuật viên phụ trách:** **{tech_name}**\n"
         f"{expected_disp}\n"
-        "💡 **Để tránh tạo trùng nhiều đơn, hệ thống xin phép không tạo thêm đơn mới cho thiết bị này.**\n\n"
-        f"Anh/chị chỉ cần mang máy đến cửa hàng kèm mã đơn `{order_code}` hoặc nhắn **\"Tra cứu {order_code}\"** để kiểm tra tiến độ bất kỳ lúc nào nhé! 😊\n"
+        "💡 **Để tránh tạo phiếu trùng, hệ thống chưa tạo phiếu mới cho thiết bị này.**\n\n"
+        f"Anh/chị có thể nhắn **\"Tra cứu {order_code}\"** để xem thông tin phiếu. Vui lòng xác nhận với cửa hàng trước khi mang máy đến.\n"
         "_(Nếu anh/chị cần đặt lịch cho một thiết bị khác, vui lòng nhắn tên thiết bị mới giúp em ạ!)_"
     )
 
@@ -982,8 +1122,8 @@ def advance_booking_flow(data: dict, state: dict, prefix_ack: str = "") -> Tuple
         state['data'] = data
         dev_note = f" cho **{data.get('device_model') or data.get('category_name')}**" if (data.get('device_model') or data.get('category_name')) else ""
         return (
-            f"{prefix_ack}Dạ em sẵn sàng hỗ trợ đặt lịch{dev_note} ngay bây giờ ạ! 🎯\n\n"
-            "Đầu tiên, anh/chị cho em xin **họ và tên** của mình để em tiện xưng hô và chuẩn bị đón tiếp nhé ạ? 😊"
+            f"{prefix_ack}Dạ em có thể ghi nhận yêu cầu tiếp nhận{dev_note} ạ. 🎯\n\n"
+            "Anh/chị cho em xin **họ và tên** để lưu vào phiếu nhé ạ. 😊"
         ), state, None
 
     # 2. Missing Phone
@@ -992,8 +1132,8 @@ def advance_booking_flow(data: dict, state: dict, prefix_ack: str = "") -> Tuple
         state['data'] = data
         dev_note = f" cho thiết bị **{data.get('device_model')}**" if data.get('device_model') else ""
         return (
-            f"{prefix_ack}Dạ em chào anh/chị **{data['name']}**! Em hỗ trợ đặt lịch{dev_note} ngay ạ. 😊\n\n"
-            "Anh/chị cho em xin **số điện thoại** để hệ thống gửi thông báo và mã lịch hẹn tiếp đón nhé ạ? 📱"
+            f"{prefix_ack}Dạ em chào anh/chị **{data['name']}**! Em đang ghi nhận yêu cầu{dev_note} ạ. 😊\n\n"
+            "Anh/chị cho em xin **số điện thoại** để lưu vào thông tin phiếu tiếp nhận nhé ạ? 📱"
         ), state, None
 
     # 3. Missing Device Model
@@ -1011,12 +1151,8 @@ def advance_booking_flow(data: dict, state: dict, prefix_ack: str = "") -> Tuple
         state['step'] = 'get_issue'
         state['data'] = data
         dev = data.get('device_model') or data.get('category_name') or 'thiết bị'
-        newer_note = (
-            "\n_(Lưu ý: Dòng máy đời mới có thể chưa có bảng giá linh kiện cố định trên web, kỹ thuật viên sẽ kiểm tra **MIỄN PHÍ** và báo giá minh bạch trước khi sửa ạ.)_"
-            if is_newer_unlisted_device(dev) else ""
-        )
         return (
-            f"{prefix_ack}✅ Dạ em đã ghi nhận thiết bị: **{dev}**!{newer_note}\n\n"
+            f"{prefix_ack}✅ Dạ em đã ghi nhận thiết bị: **{dev}**!\n\n"
             "Anh/chị cho em biết máy đang gặp tình trạng lỗi hay cần bảo dưỡng/thay thế gì nhé ạ? 🔧\n"
             "_(Ví dụ: Chai pin, vỡ màn hình, quạt kêu to, không lên nguồn...)_"
         ), state, None
@@ -1030,8 +1166,8 @@ def advance_booking_flow(data: dict, state: dict, prefix_ack: str = "") -> Tuple
         issue_str = f" — {data['issue']}" if data.get('issue') else ""
         return (
             f"{prefix_ack}✅ Dạ em đã ghi nhận: **{dev}**{issue_str}!\n\n"
-            "📅 **Anh/chị dự kiến mang máy đến cửa hàng vào ngày nào ạ?**\n"
-            f"_(Ví dụ: Hôm nay, ngày mai {tomorrow} hoặc nhắn **\"Sớm nhất\"** để em chuẩn bị linh kiện trước nhé ạ)_ 😊"
+            "📅 **Anh/chị muốn ghi nhận ngày mong muốn nào trong phiếu tiếp nhận ạ?**\n"
+            f"_(Ví dụ: hôm nay hoặc ngày mai {tomorrow}. Đây là ngày mong muốn, chưa xác nhận lịch trống tại cửa hàng.)_"
         ), state, None
 
     # 6. All information collected! Move to confirmation
@@ -1098,21 +1234,20 @@ def format_confirmation_summary(data: dict, updated_field: str = None) -> str:
         expected_display = datetime.strptime(expected_display, "%Y-%m-%d").strftime("%d/%m/%Y")
     except Exception:
         pass
-    if data.get('time_slot'):
-        expected_display = f"{expected_display} ({data['time_slot']})"
-
     prefix = f"✅ Dạ em đã cập nhật **{updated_field}** thành công rồi ạ!\n\n" if updated_field else ""
     branch_line = f"• **Chi nhánh dự kiến:** {data['branch']}\n" if data.get('branch') else ""
+    time_line = f"• **Giờ mong muốn:** {data['time_slot']}\n" if data.get('time_slot') else ""
 
     return (
-        f"{prefix}📋 **Thông tin lịch hẹn sửa chữa:**\n\n"
+        f"{prefix}📋 **Thông tin yêu cầu tiếp nhận:**\n\n"
         f"• **Khách hàng:** {data.get('name', 'N/A')}\n"
         f"• **Số điện thoại:** {data.get('phone', 'N/A')}\n"
         f"• **Thiết bị:** {data.get('category_name', 'Thiết bị')} — {data.get('device_model', 'N/A')}\n"
         f"• **Tình trạng lỗi:** {data.get('issue', 'Kiểm tra máy')}\n"
-        f"• **Ngày hẹn:** {expected_display}\n"
+        f"• **Ngày mong muốn:** {expected_display}\n"
+        f"{time_line}"
         f"{branch_line}\n"
-        "Anh/chị xem lại thông tin giúp em đã chính xác chưa ạ? Nếu chuẩn rồi thì nhắn em để em chốt đơn tạo mã hẹn ưu tiên cho mình luôn nhé! (Hoặc cần đổi thông tin / chọn chi nhánh / giờ ghé anh/chị cứ nhắn em điều chỉnh ngay ạ) 😊"
+        "Anh/chị xem lại giúp em nhé. Nếu xác nhận, hệ thống sẽ tạo phiếu tiếp nhận; ngày, chi nhánh và giờ trong phiếu là thông tin mong muốn, chưa xác nhận lịch trống hoặc khả năng nhận dịch vụ ạ."
     )
 
 
@@ -1130,8 +1265,8 @@ def format_edit_menu(data: dict) -> str:
         f"• **Số điện thoại:** {data.get('phone', 'Chưa có')}\n"
         f"• **Thiết bị:** {data.get('category_name', '')} — {data.get('device_model', 'Chưa có')}\n"
         f"• **Tình trạng lỗi:** {data.get('issue', 'Chưa có')}\n"
-        f"• **Ngày hẹn:** {expected_display}\n\n"
-        "Anh/chị cần thay đổi mục nào cứ nhắn trực tiếp nội dung mới cho em nhé! Còn nếu đã chuẩn rồi thì chỉ cần nhắn \"Đúng rồi\" là em lên đơn ngay ạ! 😊"
+        f"• **Ngày mong muốn:** {expected_display}\n\n"
+        "Anh/chị cần thay đổi mục nào cứ nhắn trực tiếp nội dung mới cho em nhé! Nếu thông tin đã đúng, nhắn \"Đúng rồi\" để hệ thống tạo phiếu tiếp nhận. Phiếu chưa xác nhận lịch trống hoặc khả năng nhận dịch vụ ạ."
     )
 
 
@@ -1259,7 +1394,7 @@ def execute_final_booking(data: dict) -> Tuple[str, dict, Optional[str]]:
     if not is_phone_ok:
         data.pop('phone', None)
         return (
-            err_phone or f"Dạ cảm ơn anh/chị **{data.get('name')}**! Anh/chị cho em xin **Số điện thoại** chính xác để em hoàn tất tạo mã đơn hàng nhé! 📱"
+            err_phone or f"Dạ cảm ơn anh/chị **{data.get('name')}**! Anh/chị cho em xin **số điện thoại** để lưu vào phiếu yêu cầu nhé ạ. 📱"
         ), {'flow': 'booking', 'step': 'get_phone', 'data': data}, None
 
     # Chuẩn hóa số điện thoại về 10 chữ số sạch
@@ -1307,16 +1442,13 @@ def execute_final_booking(data: dict) -> Tuple[str, dict, Optional[str]]:
     try:
         customer_id = get_or_create_customer(full_name=data['name'], phone=data['phone'])
         if not customer_id:
-            return (
-                "❌ Có lỗi khi lưu thông tin khách hàng ạ.\n"
-                "Anh/chị vui lòng gọi **1800-6868** để đặt lịch trực tiếp nhé!"
-            ), {}, None
+            return "❌ Hệ thống chưa lưu được thông tin khách hàng, nên chưa tạo phiếu tiếp nhận. Anh/chị vui lòng thử lại sau ạ.", {}, None
 
         extra_booking_tags = []
         if data.get('time_slot'):
-            extra_booking_tags.append(f"Giờ hẹn: {data['time_slot']}")
+            extra_booking_tags.append(f"Giờ mong muốn: {data['time_slot']}")
         if data.get('branch'):
-            extra_booking_tags.append(f"Chi nhánh: {data['branch']}")
+            extra_booking_tags.append(f"Chi nhánh mong muốn: {data['branch']}")
         issue_for_db = f"{issue} [{' | '.join(extra_booking_tags)}]" if extra_booking_tags else issue
 
         booking_result = create_booking(
@@ -1328,19 +1460,14 @@ def execute_final_booking(data: dict) -> Tuple[str, dict, Optional[str]]:
             expected_completion=expected_date
         )
         if not booking_result:
-            return (
-                "❌ Có lỗi khi tạo đơn ạ.\n"
-                "Anh/chị vui lòng gọi **1800-6868** để nhân viên hỗ trợ trực tiếp nhé!"
-            ), {}, None
+            return "❌ Hệ thống chưa tạo được phiếu tiếp nhận. Anh/chị vui lòng thử lại sau ạ.", {}, None
 
-        # Trích xuất order_code và thông tin kỹ thuật viên được AI phân công
+        # Trích xuất mã phiếu; thông tin phân công nội bộ không cần đưa vào chat khách hàng.
         order_code = None
-        tech_info = None
         if isinstance(booking_result, dict):
             order_code = booking_result.get('order_code')
-            tech_info = booking_result.get('technician')
         elif isinstance(booking_result, tuple):
-            order_code, tech_info = booking_result
+            order_code = booking_result[0]
         else:
             order_code = booking_result
 
@@ -1349,45 +1476,28 @@ def execute_final_booking(data: dict) -> Tuple[str, dict, Optional[str]]:
             expected_display = datetime.strptime(expected_date, "%Y-%m-%d").strftime("%d/%m/%Y")
         except Exception:
             pass
-        if data.get('time_slot'):
-            expected_display = f"{expected_display} ({data['time_slot']})"
-        branch_summary_line = f"📍 Chi nhánh: **{data['branch']}**\n" if data.get('branch') else ""
-
-        tech_details = ""
-        if tech_info:
-            tech_name = tech_info.get('full_name', 'Kỹ thuật viên')
-            specialty = tech_info.get('specialty', 'Chuyên viên kỹ thuật')
-            phone_ktv = tech_info.get('phone', '1900-6868')
-            tech_details = (
-                f"👨‍🔧 **Kỹ thuật viên phụ trách (AI tự động điều phối):**\n"
-                f"• Họ tên KTV: **{tech_name}** ({specialty})\n"
-                f"• Hotline KTV: `{phone_ktv}` (Đã sẵn sàng tiếp nhận)\n\n"
-            )
+        branch_summary_line = f"📍 Chi nhánh mong muốn: **{data['branch']}**\n" if data.get('branch') else ""
+        time_summary_line = f"🕒 Giờ mong muốn: **{data['time_slot']}**\n" if data.get('time_slot') else ""
 
         return (
-            "🎉 **Đặt lịch thành công!**\n\n"
-            f"📋 **Mã đơn hàng:** `{order_code}`\n\n"
+            "✅ **Đã tạo phiếu tiếp nhận yêu cầu sửa chữa**\n\n"
+            f"📋 **Mã phiếu:** `{order_code}`\n\n"
             f"👤 Khách hàng: **{data['name']}**\n"
             f"📞 SĐT: **{data['phone']}**\n"
             f"📱 Thiết bị: **{data.get('category_name', 'Thiết bị')}** — {device_model}\n"
             f"🔧 Lỗi / Nhu cầu: {issue}\n"
-            f"📅 Ngày hẹn: **{expected_display}**\n"
+            f"📅 Ngày dự kiến hoàn thành mong muốn: **{expected_display}**\n"
+            f"{time_summary_line}"
             f"{branch_summary_line}\n"
-            f"{tech_details}"
-            f"📞 Em sẽ gọi xác nhận qua SĐT **{data['phone']}** trong 30 phút ạ!\n\n"
-            "**Lưu ý khi mang máy đến:**\n"
-            f"• Mang theo mã đơn `{order_code}` để kỹ thuật viên tiếp nhận kiểm tra ngay\n"
-            "• Sao lưu dữ liệu trước khi gửi máy\n"
-            "• Cửa hàng mở 08:00 - 21:00 hàng ngày\n\n"
-            "Cảm ơn anh/chị đã tin dùng **FixMate**! 🙏"
+            "Ngày, giờ và chi nhánh được ghi nhận là mong muốn; phiếu này chưa xác nhận lịch trống hoặc xác nhận cửa hàng nhận đúng dịch vụ. "
+            "Anh/chị vui lòng liên hệ cửa hàng qua kênh chính thức để xác nhận trước khi mang máy đến.\n\n"
+            "Anh/chị nên sao lưu dữ liệu quan trọng trước khi gửi máy.\n\n"
+            "Cảm ơn anh/chị đã tin dùng **FixMate**!"
         ), {}, order_code
 
     except Exception as e:
         logger.error(f"Booking error: {e}")
-        return (
-            "❌ Hệ thống gặp sự cố khi tạo đơn ạ.\n"
-            "Anh/chị vui lòng gọi **1800-6868** để đặt lịch trực tiếp nhé!"
-        ), {}, None
+        return "❌ Hệ thống gặp sự cố khi tạo phiếu; hiện chưa thể xác nhận phiếu đã được lưu. Anh/chị vui lòng thử lại sau ạ.", {}, None
 
 
 def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional[str]]:
@@ -1418,8 +1528,8 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         return (
             "Dạ em xin chân thành xin lỗi anh/chị vì đã phản hồi rập khuôn khiến anh/chị phiền lòng ạ! 🙏\n\n"
             "Em xin ghi nhận ngay để trò chuyện linh hoạt hơn. Anh/chị cứ trao đổi bằng ngôn ngữ tự nhiên theo cách của mình, "
-            "em sẽ tự động hiểu ngữ cảnh và cập nhật chính xác vào thông tin lịch hẹn ạ! 😊\n\n"
-            f"Hiện tại{dev_note}, anh/chị đang dùng thiết bị của hãng nào và đang gặp lỗi gì, anh/chị nhắn giúp em để em hỗ trợ lên đơn ngay nhé ạ?"
+            "em sẽ cố gắng ghi nhận đúng thông tin vào phiếu yêu cầu ạ. 😊\n\n"
+            f"Hiện tại{dev_note}, anh/chị đang dùng thiết bị nào và máy gặp lỗi gì ạ?"
         ), state, None
 
     # ─── Priority 2.5: Immediate Order Confirmation at ANY step ───────────────
@@ -1431,35 +1541,6 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         )
         if step in ('confirm', 'select_edit_field') or has_all_required:
             return execute_final_booking(data)
-
-    # ─── Priority 3: Out-of-scope devices: Mechanical watches (đồng hồ cơ) ────
-    mech_watch_kws = [
-        'dong ho co', 'dong ho co khi', 'chay co', 'co khi', 'co tay', 'automatic',
-        'dong ho kim', 'rolex', 'seiko co', 'orient co', 'tissot'
-    ]
-    if any(kw in msg_no_acc for kw in mech_watch_kws):
-        # Clear any invalid values accidentally captured
-        if data.get('brand_name') and any(k in remove_accents(str(data['brand_name'])) for k in ['dong ho co', 'co khi']):
-            data.pop('brand_name', None)
-        if data.get('device_model') and any(k in remove_accents(str(data['device_model'])) for k in ['dong ho co', 'co khi']):
-            data.pop('device_model', None)
-        return (
-            "Dạ, FixMate là trung tâm chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Samsung Galaxy Watch, Garmin, Huawei Watch... ⌚\n\n"
-            "Hiện tại bên em **chưa nhận sửa các loại đồng hồ cơ truyền thống** (đồng hồ cơ khí, automatic) ạ. Em rất tiếc vì chưa hỗ trợ được nhu cầu này của anh/chị! 🙏\n\n"
-            "Nếu anh/chị có các thiết bị điện tử khác như **Điện thoại, Laptop, iPad, PC hay Đồng hồ thông minh** cần kiểm tra hay sửa chữa, em rất sẵn lòng hỗ trợ mình ngay ạ! 😊"
-        ), state, None
-
-    # ─── Priority 4: Store Location & Operating Hours Inquiry during booking ──
-    store_info_kws = ['dia chi', 'o dau', 'o cho nao', 'cua hang o dau', 'shop o dau', 'may gio dong cua', 'mo cua den may gio', 'gio lam viec', 'chu nhat co lam']
-    if any(kw in msg_no_acc for kw in store_info_kws) and not any(kw in msg_no_acc for kw in ['sua', 'doi', 'ten', 'sdt']):
-        return (
-            "📍 **Hệ thống chi nhánh FixMate:**\n"
-            "• Hà Nội: **123 Đường Cầu Giấy, Q. Cầu Giấy** | **456 Lê Duẩn, Q. Hai Bà Trưng**\n"
-            "• TP.HCM: **789 Đường Cách Mạng Tháng 8, Quận 10**\n"
-            "⏰ **Giờ mở cửa:** 08:00 - 21:00 hàng ngày (kể cả Thứ 7 & Chủ Nhật) ạ! 🏪\n\n"
-            "Anh/chị cứ ghé trực tiếp bất kỳ khung giờ nào bên em cũng sẵn sàng tiếp đón và kiểm tra máy miễn phí ạ! 😊\n"
-            "_(Nếu muốn tiếp tục đặt lịch, anh/chị nhắn cho em tên chi nhánh muốn ghé hoặc thông tin tiếp theo nhé ạ!)_"
-        ), state, None
 
     # ─── Priority 5: Edit / Correction Request at ANY step ───────────────────
     is_explicit_edit = is_booking_edit_request(msg)
@@ -1486,7 +1567,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
                 data['expected_date'] = date_res
                 state['data'] = data
                 disp = datetime.strptime(date_res, "%Y-%m-%d").strftime("%d/%m/%Y")
-                return format_confirmation_summary(data, f"Ngày hẹn thành {disp}"), state, None
+                return format_confirmation_summary(data, f"Ngày mong muốn thành {disp}"), state, None
             elif not is_date_ok and err_date:
                 return err_date, state, None
 
@@ -1580,6 +1661,9 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
                 if not is_p_ok:
                     return err_p, state, None
                 data['phone'] = cand_p
+                if extracted.get('name'):
+                    data['name'] = extracted['name']
+                    return advance_booking_flow(data, state)
                 return "Dạ, anh/chị cho em biết **họ tên** của mình trước nhé, số điện thoại em đã lưu rồi ạ!", state, None
             _, err_p = validate_phone_number(msg)
             return err_p or "Dạ số điện thoại chưa đúng 10 số hợp lệ ạ, anh/chị gửi lại giúp em hoặc cho em xin **họ và tên** trước nhé! 📱", state, None
@@ -1646,7 +1730,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         has_fault_kw = any(k in msg_no_acc for k in ['pin', 'man', 'kinh', 'sac', 'loa', 'mic', 'cam', 'nguon', 'main', 'nuoc', 'vo', 'nut', 'soc', 'liet', 'cham', 'nong', 'keu', 've sinh', 'phan mem', 'wifi', 'faceid', 'ban phim', 'kiem tra'])
         if not has_fault_kw and (_has_explicit_date_phrase(msg_no_acc) or DATE_PATTERN.search(msg)):
             return (
-                "Dạ em đã ghi nhận ngày hẹn rồi ạ! 😊\n"
+                "Dạ em đã ghi nhận ngày mong muốn rồi ạ! 😊\n"
                 "Anh/chị cho em biết thêm máy đang gặp lỗi hoặc tình trạng hư hỏng gì nhé ạ? 🔧"
             ), state, None
 
@@ -1677,7 +1761,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         if 'expected_date' in extracted and extracted['expected_date'] != data.get('expected_date'):
             data['expected_date'] = extracted['expected_date']
             disp = datetime.strptime(data['expected_date'], "%Y-%m-%d").strftime("%d/%m/%Y")
-            updated_fields.append(f"Ngày hẹn thành {disp}")
+            updated_fields.append(f"Ngày mong muốn thành {disp}")
         if 'time_slot' in extracted and extracted['time_slot'] != prev_time_slot:
             data['time_slot'] = extracted['time_slot']
             updated_fields.append(f"Giờ dự kiến thành {data['time_slot']}")
@@ -1711,8 +1795,8 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
             return format_edit_menu(data), state, None
 
         return (
-            "Dạ, thông tin lịch hẹn đã chính xác chưa ạ? 😊\n\n"
-            "Anh/chị nhắn **\"Đúng thông tin rồi\"** hoặc **\"Xác nhận\"** để em tạo mã đơn ngay nhé!\n"
+            "Dạ, thông tin yêu cầu tiếp nhận đã chính xác chưa ạ? 😊\n\n"
+            "Anh/chị nhắn **\"Đúng thông tin rồi\"** hoặc **\"Xác nhận\"** để hệ thống tạo phiếu yêu cầu nhé!\n"
             "_(Hoặc nhắn thông tin mới nếu anh/chị muốn thay đổi ạ)_"
         ), state, None
 
@@ -1758,7 +1842,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
             state['step'] = 'edit_date'
             tomorrow = (datetime.now() + timedelta(days=1)).strftime("%d/%m/%Y")
             return (
-                f"Dạ, ngày hẹn hiện tại là: **{data.get('expected_date', '')}**.\n\n"
+                f"Dạ, ngày mong muốn hiện tại là: **{data.get('expected_date', '')}**.\n\n"
                 f"Anh/chị muốn đổi sang ngày nào ạ? _(Gợi ý: **{tomorrow}**, **Sớm nhất** hoặc nhập dạng DD/MM/YYYY)_"
             ), state, None
 
@@ -1778,7 +1862,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
                 state['step'] = 'confirm'
                 state['data'] = data
                 disp = datetime.strptime(date_res, "%Y-%m-%d").strftime("%d/%m/%Y")
-                return format_confirmation_summary(data, f"Ngày hẹn thành {disp}"), state, None
+                return format_confirmation_summary(data, f"Ngày mong muốn thành {disp}"), state, None
             elif not is_date_ok and err_date:
                 return err_date, state, None
 
@@ -1816,13 +1900,13 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
             pass
 
         return (
-            "Dạ anh/chị muốn điều chỉnh thông tin nào (họ tên, số điện thoại, thiết bị, lỗi hay ngày hẹn) cứ nhắn trực tiếp cho em nhé ạ! 😊\n\n"
+            "Dạ anh/chị muốn điều chỉnh thông tin nào (họ tên, số điện thoại, thiết bị, lỗi hay ngày mong muốn) cứ nhắn trực tiếp cho em nhé ạ! 😊\n\n"
             f"• Họ và tên: **{data.get('name', '')}**\n"
             f"• Số điện thoại: **{data.get('phone', '')}**\n"
             f"• Thiết bị: **{data.get('device_model', '')}**\n"
             f"• Mô tả lỗi: **{data.get('issue', '')}**\n"
-            f"• Ngày hẹn: **{disp_date}**\n\n"
-            "_(Anh/chị nhắn nội dung cần đổi, hoặc nếu đã chuẩn rồi thì chỉ cần nhắn \"Đúng rồi\" là em lên đơn ngay ạ!)_"
+            f"• Ngày mong muốn: **{disp_date}**\n\n"
+            "_(Anh/chị nhắn nội dung cần đổi, hoặc nếu đã chuẩn rồi thì nhắn \"Đúng rồi\" để hệ thống tạo phiếu yêu cầu nhé ạ.)_"
         ), state, None
 
     elif step == 'edit_name':
@@ -1892,7 +1976,7 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
         state['step'] = 'confirm'
         state['data'] = data
         disp = datetime.strptime(date_res, "%Y-%m-%d").strftime("%d/%m/%Y")
-        return format_confirmation_summary(data, f"Ngày hẹn thành {disp}"), state, None
+        return format_confirmation_summary(data, f"Ngày mong muốn thành {disp}"), state, None
 
     return advance_booking_flow(data, state)
 
@@ -1902,7 +1986,14 @@ def process_booking_step(message: str, state: dict) -> Tuple[str, dict, Optional
 class RepairAgent:
     """Main agent that routes requests to appropriate handlers"""
 
-    def handle(self, message: str, session_state: dict, rag_context: List[Dict] = None, context: Optional[object] = None) -> Tuple[str, dict, bool]:
+    def handle(
+        self,
+        message: str,
+        session_state: dict,
+        rag_context: List[Dict] = None,
+        context: Optional[object] = None,
+        intent_classification: Optional[Dict] = None,
+    ) -> Tuple[str, dict, bool]:
         """
         Handle a user message.
         Returns: (response, new_session_state, was_handled_by_agent)
@@ -1911,7 +2002,112 @@ class RepairAgent:
         message = (message or "").strip()
         in_booking = (session_state.get('flow') == 'booking')
         current_step = session_state.get('step')
-        intent = detect_intent(message, session_state)
+        if intent_classification:
+            # Only explicit, validated classifier decisions may enter structured flows.
+            if intent_classification.get("cancel_booking") and session_state.get("flow") == "booking":
+                intent = "booking_cancel"
+            elif intent_classification.get("order_tracking"):
+                if ORDER_CODE_PATTERN.search(message):
+                    intent = "order_lookup_by_code"
+                elif PHONE_PATTERN.search(message):
+                    intent = "order_lookup_by_phone"
+                else:
+                    intent = "order_lookup_prompt"
+            elif (
+                session_state.get("awaiting_booking_consent")
+                and (
+                    (intent_classification.get("booking_consent") and not intent_classification.get("has_question"))
+                    or is_affirmative_consent(message)
+                )
+            ):
+                intent = "booking_start"
+            elif (
+                session_state.get("awaiting_booking_consent")
+                and is_negative_booking_consent(message)
+            ):
+                new_state = {k: v for k, v in session_state.items() if k != "awaiting_booking_consent"}
+                return (
+                    "Dạ vâng ạ, em chưa tạo phiếu đặt lịch nhé. Khi nào anh/chị cần kiểm tra hoặc sửa chữa cứ nhắn lại cho em bất cứ lúc nào ạ! 😊",
+                    new_state,
+                    True,
+                )
+            elif (
+                session_state.get("flow") == "booking"
+                and (
+                    not intent_classification.get("has_question")
+                    or not is_user_inquiry(message, step=current_step)
+                )
+            ):
+                intent = "booking_flow"
+            elif (
+                intent_classification.get("explicit_booking_request")
+                and not intent_classification.get("has_question")
+            ):
+                intent = "booking_start"
+            elif (
+                not intent_classification.get("cancel_booking")
+                and is_followup_booking_request(message, context)
+            ):
+                intent = "booking_start"
+            elif (
+                not intent_classification.get("cancel_booking")
+                and not is_order_tracking_query(message)
+                and PHONE_PATTERN.search(message)
+                and (
+                    extract_booking_info(message).get("name")
+                    or extract_booking_info(message).get("device_model")
+                    or extract_booking_info(message).get("issue")
+                    or (context and (getattr(context, "device_model", None) or getattr(context, "issue_category", None)))
+                )
+            ):
+                intent = "booking_start"
+            elif session_state.get("awaiting") and intent_classification.get("cancel_booking"):
+                intent = "lookup_cancel"
+            else:
+                intent = "general_chat"
+        else:
+            if session_state.get("awaiting_booking_consent"):
+                if is_affirmative_consent(message):
+                    intent = "booking_start"
+                elif is_negative_booking_consent(message):
+                    new_state = {k: v for k, v in session_state.items() if k != "awaiting_booking_consent"}
+                    return (
+                        "Dạ vâng ạ, em chưa tạo phiếu đặt lịch nhé. Khi nào anh/chị cần kiểm tra hoặc sửa chữa cứ nhắn lại cho em bất cứ lúc nào ạ! 😊",
+                        new_state,
+                        True,
+                    )
+                else:
+                    intent = detect_intent(message, session_state)
+            else:
+                intent = detect_intent(message, session_state)
+            if intent == 'general_chat' and is_followup_booking_request(message, context):
+                intent = 'booking_start'
+
+        # Do not hijack informational questions (e.g. "đặt lịch ... được không?", "có sẵn trên bảng giá đúng không?")
+        if not in_booking and intent == 'booking_start':
+            m_norm = remove_accents(message.lower())
+            is_info_q = any(p in m_norm for p in (
+                'duoc khong', 'duoc ko', 'dung khong', 'dung ko',
+                'co san', 'bang gia', 'gia bao nhieu', 'bao nhieu tien',
+                'co nhan', 'co sua', 'co ho tro'
+            ))
+            is_unsupported_service = any(p in m_norm for p in (
+                'son mau', 'son vo', 'son nap lung', 'do vo', 'dan skin',
+                'khac laser', 'trang tri', 'may anh', 'ong kinh', 'xe may', 'tu lanh', 'may giat'
+            ))
+            has_contact = bool(re.search(r'(0|\+84)\d{8,10}', message))
+            if (is_info_q or is_unsupported_service) and not has_contact:
+                return "", session_state, False
+
+        # Answer service, price, policy, and store-info questions from live sources
+        # without discarding the customer's in-progress booking.
+        if (
+            in_booking
+            and intent not in ('booking_cancel', 'order_lookup_by_code', 'order_lookup_by_phone', 'order_lookup_by_phone_direct')
+            and not is_booking_cancellation(message, step=current_step)
+            and _is_catalog_or_policy_question(message)
+        ):
+            return "", session_state, False
 
         # ─── Priority 0.5: Guard against invalid / misleading / out-of-scope / troll inputs ──
         invalid_res = detect_invalid_or_misleading(message)
@@ -1928,27 +2124,26 @@ class RepairAgent:
 
             # If in booking flow, guide the user gracefully without dropping their booking data!
             step_prompts = {
-                'get_name': 'Anh/chị vui lòng cho em xin **Họ và tên** của mình để tiếp tục hoàn tất đặt lịch hẹn nhé! 😊',
-                'get_phone': 'Anh/chị vui lòng cho em xin **Số điện thoại** liên hệ để tiếp tục lịch hẹn nhé! 📱',
+                'get_name': 'Anh/chị vui lòng cho em xin **họ và tên** để lưu vào phiếu yêu cầu nhé! 😊',
+                'get_phone': 'Anh/chị vui lòng cho em xin **số điện thoại** để lưu vào phiếu yêu cầu nhé! 📱',
                 'get_device': 'Anh/chị vui lòng cho em biết tên **thiết bị / dòng máy** (điện thoại, laptop, iPad, Apple Watch...) cần hỗ trợ nhé! 💻',
                 'get_brand': 'Anh/chị vui lòng cho em biết **hãng sản xuất** của máy nhé! 📱',
                 'get_issue': 'Anh/chị vui lòng mô tả giúp em **tình trạng lỗi / hư hỏng** của máy nhé! 🔧',
-                'get_date': 'Anh/chị vui lòng chọn **ngày hẹn mong muốn** (ví dụ: Ngày mai hoặc DD/MM/YYYY) nhé! 📅',
-                'confirm': 'Anh/chị vui lòng xác nhận **"Đúng thông tin rồi"** để em xuất mã phiếu hẹn cho mình nhé! 🎯',
-                'select_edit_field': 'Anh/chị vui lòng chọn thông tin cần chỉnh sửa hoặc nhắn **"Xác nhận"** để em lên đơn nhé! 😊',
+                'get_date': 'Anh/chị vui lòng chọn **ngày mong muốn ghi trên phiếu** (ví dụ: Ngày mai hoặc DD/MM/YYYY) nhé! 📅',
+                'confirm': 'Anh/chị vui lòng xác nhận **"Đúng thông tin rồi"** để hệ thống tạo phiếu yêu cầu nhé! 🎯',
+                'select_edit_field': 'Anh/chị vui lòng chọn thông tin cần chỉnh sửa hoặc nhắn **"Xác nhận"** để hệ thống tạo phiếu nhé! 😊',
                 'edit_name': 'Anh/chị vui lòng gửi lại **họ và tên mới** nhé! 😊',
                 'edit_phone': 'Anh/chị vui lòng gửi lại **số điện thoại mới** nhé! 📱',
                 'edit_device': 'Anh/chị vui lòng gửi lại tên **thiết bị mới** nhé! 💻',
                 'edit_issue': 'Anh/chị vui lòng mô tả lại **tình trạng lỗi mới** nhé! 🔧',
-                'edit_date': 'Anh/chị vui lòng chọn **ngày hẹn mới** nhé! 📅',
+                'edit_date': 'Anh/chị vui lòng chọn **ngày mong muốn mới** nhé! 📅',
             }
-            reminder = step_prompts.get(current_step, "Để tiếp tục hoàn tất lịch hẹn, anh/chị gửi tiếp thông tin theo yêu cầu nhé! 😊")
+            reminder = step_prompts.get(current_step, "Để tiếp tục ghi nhận phiếu yêu cầu, anh/chị gửi tiếp thông tin theo yêu cầu nhé! 😊")
 
             # Out of scope devices: mechanical watch or non-electronic appliances/vehicles
             if category == 'MECHANICAL_WATCH':
                 reply_text = (
-                    "Dạ FixMate chuyên sửa chữa thiết bị điện tử công nghệ và **đồng hồ thông minh (Smartwatch)** như Apple Watch, Galaxy Watch... ⌚\n\n"
-                    "Hiện tại bên em **chưa nhận sửa đồng hồ cơ truyền thống** (cơ khí, automatic) ạ! 🙏\n\n"
+                    f"{invalid_res['reply']}\n\n"
                     f"📌 **Tiếp tục đặt lịch:**\n{reminder}"
                 )
                 return reply_text, session_state, True
@@ -1961,7 +2156,7 @@ class RepairAgent:
                 return reply_text, session_state, True
 
             # All other off-topic / flirting / trivia / commerce / pawn / traffic questions:
-            reply_text = f"{invalid_res['reply']}\n\n📌 **Tiếp tục đặt lịch hẹn:**\n{reminder}"
+            reply_text = f"{invalid_res['reply']}\n\n📌 **Tiếp tục ghi nhận phiếu yêu cầu:**\n{reminder}"
             return reply_text, session_state, True
 
         # ─── Priority 1: In Booking Flow & User Cancels ───────────────────
@@ -1973,26 +2168,25 @@ class RepairAgent:
             )
             return cancel_msg, {}, True
 
-        # ─── Priority 2: In Booking Flow & User Chats Something Else ──────
-        # When customer asks a question, chats about another topic, or does another action,
-        # IMMEDIATELY cancel the booking process and wipe the booking flow completely!
+        # ─── Priority 2: Handle another request without losing booking progress ──
+        # A customer may ask about another service or an existing order while filling
+        # a repair intake. Keep the collected fields so they can continue afterwards.
         if in_booking and intent != 'booking_flow':
             if intent == 'order_lookup_by_code':
-                return handle_order_lookup_by_code(message), {}, True
+                return handle_order_lookup_by_code(message), session_state, True
             elif intent == 'order_lookup_by_phone':
                 phone_match = PHONE_PATTERN.search(message)
                 if phone_match:
-                    return handle_order_lookup_by_phone(phone_match.group(0)), {}, True
+                    return handle_order_lookup_by_phone(phone_match.group(0)), session_state, True
                 return (
                     "Dạ em đã chuyển sang hỗ trợ tra cứu đơn cho mình rồi ạ! 🔍\n"
                     "Anh/chị cho em xin **số điện thoại** đã đăng ký để em kiểm tra tiến độ ngay nhé! 📱"
-                ), {'awaiting': 'phone_for_lookup'}, True
+                ), {**session_state, 'awaiting': 'phone_for_lookup'}, True
             elif intent == 'technician_check':
-                return handle_technician_check(), {}, True
+                return handle_technician_check(), session_state, True
             else:
-                # User asked a question / general chat during booking -> cancel booking flow completely!
-                # Returning empty string, {} cleared state, and handled=False so main.py runs RAG + LLM directly!
-                return "", {}, False
+                # Let RAG/LLM answer while main.py retains this booking state.
+                return "", session_state, False
 
         # ─── Priority 3: Waiting for phone lookup cancellation ────────────
         if intent == 'lookup_cancel':
@@ -2080,7 +2274,7 @@ def recover_booking_state_from_history(history_dicts: List[Dict]) -> dict:
         ('get_issue', ['dang gap tinh trang loi hay can bao duong', 'da ghi nhan thiet bi:']),
         ('get_device', ['thiet bi anh/chi can kiem tra hoac sua chua la may gi', 'ten thiet bi / dong may']),
         ('get_phone', ['cho em xin so dien thoai de he thong gui thong bao', 'so dien thoai di dong (10 so)']),
-        ('get_name', ['cho em xin ho va ten cua minh de em tien xung ho', 'ho va ten day du']),
+        ('get_name', ['cho em xin ho va ten', 'ho va ten day du']),
     ]
     detected_step = None
     for step_name, markers in step_markers:

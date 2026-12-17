@@ -6,9 +6,12 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Load .env from AI directory
+# Load AI environment files from the AI directory. `.env.local` overrides `.env`
+# so local credentials are not silently ignored by the service process.
 env_path = Path(__file__).parent.parent / ".env"
 load_dotenv(env_path)
+local_env_path = Path(__file__).parent.parent / ".env.local"
+load_dotenv(local_env_path, override=True)
 
 class Settings:
     # Database

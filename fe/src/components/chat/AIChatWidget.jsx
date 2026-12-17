@@ -2,27 +2,26 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   MessageCircle, X, Send, Bot, User, Loader2,
   RotateCcw, Sparkles, ChevronRight, Calendar,
-  Search, CheckCircle, AlertCircle, Phone, Minimize2,
-  Maximize2, Clock, ChevronDown, DollarSign, ShieldCheck,
-  MapPin, MessageSquare, Wrench, ArrowUpRight,
+  Search, CheckCircle, AlertCircle, Minimize2,
+  Maximize2, ChevronDown, DollarSign,
+  MessageSquare, Wrench, ArrowUpRight,
 } from 'lucide-react';
-import { useSettings } from '../../context/SettingsContext';
 import { aiApi } from '../../api/ai.api';
 
 // ─── Quick Suggestions (Compact with Lucide icons) ───────────────────────────
 const SUGGESTIONS = [
-  { text: 'Thay màn hình iPhone bao nhiêu?', icon: DollarSign, color: '#f59e0b' },
-  { text: 'Đặt lịch sửa máy', icon: Calendar, color: '#3b82f6' },
-  { text: 'Tra cứu đơn sửa chữa', icon: Search, color: '#6366f1' },
-  { text: 'Chính sách bảo hành', icon: ShieldCheck, color: '#10b981' },
-  { text: 'Giờ mở cửa & địa chỉ', icon: MapPin, color: '#ef4444' },
+  { text: 'Thay màn hình iPhone 14 Pro giá bao nhiêu?', icon: DollarSign, color: '#f59e0b' },
+  { text: 'Laptop nóng, quạt kêu thì có vệ sinh được không?', icon: Wrench, color: '#3b82f6' },
+  { text: 'Điện thoại rơi nước, em nên làm gì ngay?', icon: AlertCircle, color: '#ef4444' },
+  { text: 'Mình muốn đặt lịch vệ sinh laptop', icon: Calendar, color: '#10b981' },
+  { text: 'Tra cứu tiến độ sửa chữa bằng cách nào?', icon: Search, color: '#6366f1' },
 ];
 
 // ─── Welcome Message (Concise & Neat) ─────────────────────────────────────────
 const WELCOME_MSG = {
   id: 'welcome',
   role: 'assistant',
-  content: 'Dạ, em chào anh/chị! Em là **Linh** — Trợ lý AI của **FixMate** ạ.\n\nEm luôn sẵn sàng hỗ trợ anh/chị:\n- Báo giá sửa chữa & linh kiện chính hãng\n- Đặt lịch hẹn mang máy đến cửa hàng\n- Tra cứu tiến độ đơn sửa chữa theo mã/SĐT\n\nAnh/chị đang cần kiểm tra thiết bị gì ạ?',
+  content: 'Dạ, em chào anh/chị! Em là **Linh** — Trợ lý AI của **FixMate** ạ.\n\nEm có thể giúp anh/chị:\n- Tra cứu giá các dịch vụ đang niêm yết\n- Tư vấn sơ bộ và hướng dẫn khi thiết bị gặp sự cố\n- Ghi nhận yêu cầu sửa chữa, tra cứu tiến độ bằng mã phiếu hoặc số điện thoại\n\nAnh/chị đang cần hỗ trợ thiết bị nào ạ?',
   ts: Date.now(),
 };
 
@@ -122,7 +121,6 @@ const TypingIndicator = () => (
 
 // ─── Main AI Chat Widget ──────────────────────────────────────────────────────
 export default function AIChatWidgetV2() {
-  const { settings: appSettings } = useSettings() || {};
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [messages, setMessages] = useState([WELCOME_MSG]);
@@ -212,8 +210,8 @@ export default function AIChatWidgetV2() {
           id: Date.now() + 1,
           role: 'assistant',
           content: isNetworkErr
-            ? 'Dạ, hệ thống đang kết nối lại. Anh/chị vui lòng thử lại sau ít giây, hoặc gọi tổng đài miễn phí **1800-6868** nhé!'
-            : 'Dạ, có chút gián đoạn. Anh/chị thử lại hoặc gọi tổng đài **1800-6868** để em hỗ trợ trực tiếp nhé!',
+            ? 'Dạ, hệ thống đang kết nối lại. Anh/chị vui lòng thử gửi lại tin nhắn sau ít giây giúp em nhé!'
+            : 'Dạ, em đang gặp chút gián đoạn. Anh/chị vui lòng thử gửi lại câu hỏi sau ít phút giúp em nhé!',
           ts: Date.now(),
         };
         setMessages(prev => [...prev, errMsg]);
@@ -380,8 +378,8 @@ export default function AIChatWidgetV2() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     rows={1}
-                    disabled={loading}
                     aria-label="Tin nhắn chat AI"
+                    aria-busy={loading}
                   />
                   <button
                     id="ai-send-btn"
@@ -397,9 +395,7 @@ export default function AIChatWidgetV2() {
                   <span className="ai-footer-powered">
                     <Sparkles size={9} style={{ color: '#6366f1' }} /> Powered by FixMate AI
                   </span>
-                  <a href="tel:18006868" className="ai-hotline-link">
-                    <Phone size={9} /> 1800-6868
-                  </a>
+                  <span className="ai-footer-note">Trả lời dựa trên thông tin FixMate hiện có</span>
                 </div>
               </div>
             </>
@@ -931,13 +927,10 @@ const AI_CHAT_STYLES = `
   align-items: center;
   gap: 3px;
 }
-.ai-hotline-link {
+.ai-footer-note {
   display: flex;
   align-items: center;
-  gap: 3px;
-  color: #4f46e5;
-  text-decoration: none;
-  font-weight: 600;
+  color: #64748b;
 }
 
 /* ─── Minimized Bar ─── */

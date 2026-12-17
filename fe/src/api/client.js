@@ -17,7 +17,7 @@ const api = axios.create({
 // Gắn Token tự động vào header cho mọi request
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('repair_token');
+    const token = sessionStorage.getItem('repair_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -42,8 +42,8 @@ api.interceptors.response.use(
       // Dùng custom event thay vì window.location.href để tránh full page reload
       const currentPath = window.location.pathname;
       if (currentPath !== '/login') {
-        localStorage.removeItem('repair_token');
-        localStorage.removeItem('repair_user');
+        sessionStorage.removeItem('repair_token');
+        sessionStorage.removeItem('repair_user');
         window.dispatchEvent(new CustomEvent('auth:logout'));
       }
     }

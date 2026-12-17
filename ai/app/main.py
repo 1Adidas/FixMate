@@ -19,8 +19,16 @@ from pydantic import BaseModel
 
 from .config import settings
 from .rag_engine import rag_engine, remove_accents
-from .llm_service import llm_service
-from .agent import repair_agent, recover_booking_state_from_history
+from .llm_service import llm_service, is_greeting
+from .agent import (
+    repair_agent,
+    recover_booking_state_from_history,
+    ORDER_CODE_PATTERN,
+    is_user_inquiry,
+    is_followup_booking_request,
+    is_affirmative_consent,
+    is_negative_booking_consent,
+)
 from .conversation_memory import ConversationContext, enrich_rag_query, detect_bot_question
 
 logging.basicConfig(
@@ -70,6 +78,13 @@ def check_ai_chat_rate_limit(http_req: Request):
 async def lifespan(app: FastAPI):
     """Initialize services on startup"""
     logger.info("🚀 Starting FixMate AI Service...")
+    if llm_service.gemini_keys:
+        logger.info(
+            "✅ Gemini configured: %d key(s), model %s (key values hidden)",
+            len(llm_service.gemini_keys), llm_service.gemini_model,
+        )
+    else:
+        logger.warning("⚠️ No Gemini API key loaded; chat will use Ollama fallback")
 
     # Initialize RAG engine (non-blocking)
     try:
@@ -223,12 +238,52 @@ async def chat(request: ChatRequest, http_req: Request):
     try:
         order_code = None
 
-        # ─── Step 1: Try Agent first ─────────────────────────────────────
-        agent_response, new_state, handled = repair_agent.handle(
-            message=message,
-            session_state=session_state,
-            context=ctx,
+        # Fast deterministic bypass: skip LLM intent classification when the turn
+        # is already unambiguous (active booking step, order code, consent, greeting, follow-up booking).
+        skip_llm_classifier = (
+            (session_state.get("flow") == "booking" and not is_user_inquiry(message, step=session_state.get("step")))
+            or bool(ORDER_CODE_PATTERN.search(message))
+            or bool(
+                session_state.get("awaiting_booking_consent")
+                and (is_affirmative_consent(message) or is_negative_booking_consent(message))
+            )
+            or is_followup_booking_request(message, ctx)
+            or is_greeting(message)
         )
+
+        # Classify the complete turn and recent history before any structured flow.
+        # If classification is unavailable/invalid, skip Agent actions and go to RAG.
+        intent_classification = None if skip_llm_classifier else await llm_service.classify_intent(
+            message=message,
+            history=history_dicts,
+            session_state=session_state,
+        )
+        cancel_booking_with_question = bool(
+            intent_classification
+            and intent_classification.get("cancel_booking")
+            and intent_classification.get("has_question")
+            and session_state.get("flow") == "booking"
+        )
+
+        # ─── Step 1: Run structured Agent only after validated intent JSON ──
+        if cancel_booking_with_question:
+            # Exit the form, then answer the customer's other question through RAG.
+            agent_response, new_state, handled = "", {}, False
+        elif intent_classification is not None:
+            agent_response, new_state, handled = repair_agent.handle(
+                message=message,
+                session_state=session_state,
+                context=ctx,
+                intent_classification=intent_classification,
+            )
+        else:
+            logger.warning("Intent classification unavailable; falling back to deterministic Agent rules")
+            agent_response, new_state, handled = repair_agent.handle(
+                message=message,
+                session_state=session_state,
+                context=ctx,
+                intent_classification=None,
+            )
 
         # Update session state
         if new_state != session_state:
@@ -266,13 +321,49 @@ async def chat(request: ChatRequest, http_req: Request):
             prompt=message,
             context_docs=context_docs,
             history=history_dicts,
-            session_state=session_state
+            session_state=session_state,
+            service_catalog=rag_engine.get_customer_service_docs(),
         )
 
-        # Update multi-turn session memory (entities only, purge workflow flags)
-        updated_state = ctx.to_dict()
-        for wf_key in ('flow', 'step', 'data', 'awaiting'):
-            updated_state.pop(wf_key, None)
+        # Answer first; only then ask for a clear opt-in to start the repair form.
+        offer_booking_after_answer = bool(
+            intent_classification
+            and not intent_classification.get("cancel_booking")
+            and intent_classification.get("has_question")
+            and (
+                intent_classification.get("explicit_booking_request")
+                or intent_classification.get("booking_consent")
+            )
+        )
+        if offer_booking_after_answer:
+            reply += (
+                "\n\nNếu anh/chị vẫn muốn gửi máy, em có thể ghi nhận yêu cầu sửa chữa. "
+                "Anh/chị chỉ cần nhắn **Đồng ý đặt lịch** để bắt đầu nhé ạ."
+            )
+        if cancel_booking_with_question:
+            reply += "\n\nDạ em đã dừng phiếu đặt lịch đang nhập theo yêu cầu của anh/chị ạ."
+
+        # Update conversation memory; retain an active booking during business-info replies.
+        if session_state.get('flow') == 'booking':
+            # A business-information question can be answered during booking;
+            # retain the user's collected booking fields for their next reply.
+            updated_state = dict(session_state)
+        else:
+            updated_state = ctx.to_dict()
+            for wf_key in ('flow', 'step', 'data', 'awaiting'):
+                updated_state.pop(wf_key, None)
+            if offer_booking_after_answer or any(
+                marker in reply.lower()
+                for marker in (
+                    "có muốn chốt đặt lịch gói này luôn",
+                    "có muốn chọn gói nào ở trên để em hỗ trợ đặt lịch",
+                    "đồng ý đặt lịch",
+                    "cho em xin họ tên, số điện thoại",
+                )
+            ):
+                updated_state['awaiting_booking_consent'] = True
+            elif session_state.get('awaiting_booking_consent'):
+                updated_state.pop('awaiting_booking_consent', None)
 
         new_bot_q = detect_bot_question(reply)
         if new_bot_q:
@@ -303,7 +394,7 @@ async def chat(request: ChatRequest, http_req: Request):
     except Exception as e:
         logger.error(f"Chat error: {e}", exc_info=True)
         return ChatResponse(
-            reply="Xin lỗi, có lỗi xảy ra. Vui lòng thử lại hoặc gọi **1800-6868** để được hỗ trợ trực tiếp! 📞",
+            reply="Xin lỗi, hệ thống đang gặp lỗi khi xử lý tin nhắn. Anh/chị vui lòng thử lại sau ít phút ạ.",
             session_id=session_id,
             intent="error"
         )

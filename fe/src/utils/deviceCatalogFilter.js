@@ -672,16 +672,18 @@ export function sortBrandsForCategory(brands = [], categoryIdOrCtx) {
       : resolveDeviceContext({ category_id: categoryIdOrCtx });
   const preferred = CATEGORY_BRAND_PREFERENCE[ctx.deviceType] || CATEGORY_BRAND_PREFERENCE.phone;
 
-  return [...(brands || [])]
-    .filter((b) => !/\btest\b/i.test(b.brand_name || ''))
-    .sort((a, b) => {
-      const aNorm = normalizeCatalogText(a.brand_name);
-      const bNorm = normalizeCatalogText(b.brand_name);
-      const idxA = preferred.indexOf(aNorm);
-      const idxB = preferred.indexOf(bNorm);
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return String(a.brand_name || '').localeCompare(String(b.brand_name || ''), 'vi');
-    });
+  const validBrands = (brands || []).filter((b) => !/\btest\b/i.test(b.brand_name || ''));
+  const compatible = validBrands.filter((b) => preferred.includes(normalizeCatalogText(b.brand_name)));
+  const pool = compatible.length > 0 ? compatible : validBrands;
+
+  return [...pool].sort((a, b) => {
+    const aNorm = normalizeCatalogText(a.brand_name);
+    const bNorm = normalizeCatalogText(b.brand_name);
+    const idxA = preferred.indexOf(aNorm);
+    const idxB = preferred.indexOf(bNorm);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return String(a.brand_name || '').localeCompare(String(b.brand_name || ''), 'vi');
+  });
 }

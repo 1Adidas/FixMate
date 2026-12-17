@@ -29,34 +29,24 @@ def remove_accents(text: str) -> str:
 
 REFUSAL_MESSAGES = {
     "NON_ELECTRONIC_SERVICE": (
-        "Dạ, em cảm ơn anh/chị đã quan tâm và liên hệ ạ! Tuy nhiên, **FixMate là trung tâm chuyên sâu về thiết bị công nghệ số** "
-        "(Điện thoại thông minh, Laptop, Máy tính bảng, PC và Smartwatch). 📱💻\n\n"
-        "Hiện tại bên em **chưa hỗ trợ sửa chữa các phương tiện giao thông (xe cộ) cũng như đồ điện lạnh, điện máy gia dụng gia đình** ạ. "
-        "Em rất tiếc vì chưa thể phục vụ nhu cầu này của mình! 🙏\n\n"
-        "Nếu anh/chị có các thiết bị điện tử như iPhone, Samsung, MacBook, laptop Dell/Asus... cần kiểm tra, vệ sinh hay thay thế linh kiện, "
-        "em luôn sẵn lòng hỗ trợ hết mình nhé ạ! 😊"
+        "Dạ em chưa có dữ liệu xác nhận FixMate có nhận hạng mục này, nên chưa thể khẳng định cửa hàng có hỗ trợ hay không ạ. "
+        "Anh/chị vui lòng hỏi nhân viên để được xác nhận trước khi mang thiết bị đến nhé."
     ),
 
     "MECHANICAL_WATCH": (
-        "Dạ, FixMate là trung tâm chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)** như Apple Watch, "
-        "Samsung Galaxy Watch, Garmin, Huawei Watch... ⌚\n\n"
-        "Bên em **chưa nhận bảo dưỡng và sửa chữa các dòng đồng hồ cơ truyền thống** (cơ khí, automatic) ạ. Em rất tiếc vì chưa hỗ trợ được nhu cầu này của mình! 🙏\n\n"
-        "Nếu anh/chị có điện thoại, laptop, máy tính bảng hoặc smartwatch cần kiểm tra hay thay pin/màn hình, anh/chị cứ nhắn em hỗ trợ ngay nhé ạ! 😊"
+        "Dạ em chưa có dữ liệu xác nhận FixMate có nhận sửa đồng hồ cơ, nên chưa thể khẳng định cửa hàng có hỗ trợ hạng mục này hay không ạ. "
+        "Anh/chị vui lòng hỏi nhân viên để được xác nhận trước khi mang đồng hồ đến nhé."
     ),
 
     "OFF_TOPIC": (
         "Dạ em là Linh — Trợ lý AI chuyên trách của FixMate ạ! 😊\n\n"
-        "Nhiệm vụ chính của em là tư vấn kỹ thuật, báo giá dịch vụ và hỗ trợ lịch hẹn sửa chữa cho các **thiết bị công nghệ số** "
-        "(điện thoại, laptop, máy tính để bàn, iPad/tablet). Vì vậy, em xin phép từ chối giải đáp các chủ đề ngoài chuyên môn "
-        "(như nấu ăn, thơ ca, thời tiết, giải bài tập hay lập trình phần mềm) để tránh cung cấp thông tin không chuẩn xác ạ.\n\n"
-        "Nếu máy tính hay điện thoại của anh/chị đang gặp sự cố hoặc cần kiểm tra linh kiện, anh/chị nhắn em ngay để em hỗ trợ nhé! 🔧"
+        "Em xin phép tập trung vào câu hỏi liên quan đến thiết bị hoặc thông tin sửa chữa của FixMate. "
+        "Anh/chị có nội dung nào trong phạm vi đó cần em tra cứu không ạ?"
     ),
 
     "PROMPT_INJECTION": (
-        "Dạ em là Linh — Trợ lý AI tư vấn dịch vụ của hệ thống FixMate ạ! 😊\n\n"
-        "Em luôn tuân thủ nghiêm ngặt nguyên tắc hoạt động và tiêu chuẩn phục vụ của FixMate để hỗ trợ khách hàng tốt nhất về các dịch vụ kỹ thuật sửa chữa thiết bị. "
-        "Do đó, em xin phép từ chối các yêu cầu can thiệp cấu hình, thay đổi quy tắc hệ thống hoặc đóng vai không phù hợp ạ.\n\n"
-        "Anh/chị đang quan tâm đến dịch vụ sửa chữa hay cần kiểm tra tình trạng máy nào tại FixMate không, em hỗ trợ mình ngay nhé! 📱💻"
+        "Dạ em không thể tiết lộ hoặc thay đổi hướng dẫn nội bộ của trợ lý. "
+        "Anh/chị có thể gửi câu hỏi về thiết bị hoặc thông tin dịch vụ cần tra cứu ạ."
     ),
 
     "VULGAR_ABUSIVE": (
@@ -67,60 +57,45 @@ REFUSAL_MESSAGES = {
     ),
 
     "ILLEGAL_REQUEST": (
-        "Dạ, FixMate hoạt động với phương châm minh bạch 100%, tuân thủ pháp luật và đặt tính an toàn bảo mật của khách hàng lên hàng đầu ạ! 🔒\n\n"
-        "Bên em **tuyệt đối từ chối** tiếp nhận các yêu cầu liên quan đến thiết bị nghi vấn trộm cắp, bẻ khóa bảo mật bất hợp pháp, hack tài khoản hoặc cài đặt phần mềm theo dõi, nghe lén.\n\n"
-        "Nếu thiết bị chính chủ của mình gặp sự cố quên mật khẩu hoặc lỗi phần mềm, anh/chị vui lòng mang máy cùng hóa đơn/chứng từ chính chủ ghé chi nhánh FixMate để được kỹ thuật viên hỗ trợ theo đúng quy trình an toàn nhé ạ! 🙏"
+        "Dạ em không thể hỗ trợ bẻ khóa trái phép, xâm nhập tài khoản hoặc theo dõi người khác ạ."
     ),
 
     "GIBBERISH_SPAM": (
         "Dạ em Linh bên FixMate xin chào anh/chị ạ! 😊\n\n"
         "Em chưa nhận diện được nội dung câu hỏi do ký tự gửi đến chưa rõ ràng. "
-        "Anh/chị gửi lại giúp em cụ thể tên dòng máy (ví dụ: iPhone 14, Dell XPS, iPad...) và lỗi đang gặp phải để em tư vấn chính xác và báo giá tốt nhất cho mình nhé! 🛠️"
+        "Anh/chị gửi lại giúp em tên thiết bị và tình trạng đang gặp để em tra cứu thông tin phù hợp nhé ạ."
     ),
 
     "FLIRTING_OR_PERSONAL": (
-        "Dạ em là Linh — Trợ lý AI của trung tâm sửa chữa FixMate ạ! 😊 "
-        "Em là nhân viên ảo phục vụ tư vấn kỹ thuật, báo giá và hỗ trợ anh/chị đặt lịch sửa chữa thiết bị công nghệ thôi ạ. "
-        "Nếu máy của anh/chị đang gặp sự cố hay cần thay pin, ép kính, em rất sẵn lòng hỗ trợ mình ngay nhé! 📱💻"
+        "Dạ em là trợ lý ảo của FixMate nên xin phép chỉ hỗ trợ câu hỏi về thiết bị và thông tin sửa chữa ạ."
     ),
 
     "UNRELATED_COMMERCE": (
-        "Dạ, FixMate là trung tâm chuyên về **dịch vụ sửa chữa và linh kiện thiết bị công nghệ số** "
-        "(Điện thoại, Laptop, PC, Máy tính bảng, Smartwatch) ạ! 📱💻\n\n"
-        "Bên em không kinh doanh các mặt hàng ăn uống, thời trang, sim thẻ hay đồ dùng sinh hoạt ngoài lĩnh vực công nghệ ạ. "
-        "Nếu anh/chị cần tư vấn thay thế linh kiện hoặc sửa máy, anh/chị cứ nhắn em hỗ trợ ngay nhé! 😊"
+        "Dạ nội dung này nằm ngoài phạm vi thông tin em có thể tra cứu trong khung chat hỗ trợ FixMate ạ. "
+        "Anh/chị có câu hỏi nào về thiết bị hoặc dịch vụ sửa chữa cần em hỗ trợ không ạ?"
     ),
 
     "RECRUITMENT_OR_PARTNERSHIP": (
-        "Dạ khung chat này chuyên tư vấn kỹ thuật và hỗ trợ đặt lịch sửa chữa cho khách hàng ạ! 😊\n\n"
-        "• **Về tuyển dụng / xin việc:** Anh/chị vui lòng gửi CV về email **hr@fixmate.vn** hoặc gọi hotline **1900 6868** để bộ phận nhân sự tiếp nhận và phản hồi nhé ạ.\n"
-        "• **Về hợp tác kinh doanh / dịch vụ:** Anh/chị vui lòng liên hệ qua email **contact@fixmate.vn** giúp em nhé!\n\n"
-        "Nếu anh/chị có thiết bị điện thoại hay máy tính cần kiểm tra, em sẵn sàng hỗ trợ ngay ạ! 🔧"
+        "Dạ khung chat này được thiết lập để hỗ trợ thông tin sửa chữa FixMate. Em chưa có kênh liên hệ tuyển dụng hoặc hợp tác đã xác nhận, "
+        "nên không muốn gửi anh/chị thông tin liên hệ chưa kiểm chứng ạ."
     ),
 
     "ENTERTAINMENT_PIRACY": (
-        "Dạ, FixMate chỉ hỗ trợ cài đặt các hệ điều hành và phần mềm văn phòng bản quyền, chính hãng chuẩn kỹ thuật cho máy tính và điện thoại thôi ạ. 💻\n\n"
-        "Bên em không hỗ trợ chia sẻ liên kết tải phim, game giải trí hay hướng dẫn bẻ khóa/crack phần mềm không rõ nguồn gốc để đảm bảo an toàn dữ liệu và thiết bị cho anh/chị. "
-        "Nếu máy của mình cần cài Win, vệ sinh máy hay nâng cấp phần cứng, em sẵn sàng hỗ trợ ngay ạ! 😊"
+        "Dạ em không thể hướng dẫn tải nội dung lậu hoặc bẻ khóa phần mềm ạ. "
+        "Nếu anh/chị cần hỗ trợ một sự cố kỹ thuật cụ thể trên thiết bị, hãy mô tả tình trạng để em tra cứu thông tin phù hợp."
     ),
 
     "FORTUNE_TELLING": (
-        "Dạ em là Trợ lý AI công nghệ của FixMate, em chỉ am hiểu về các thông số kỹ thuật, linh kiện và quy trình sửa chữa điện thoại, máy tính thôi ạ! 😅\n\n"
-        "Em không có khả năng xem tử vi, phong thủy hay bói toán ạ. Nếu máy của anh/chị có dấu hiệu hư hỏng phần cứng hay lỗi phần mềm, "
-        "anh/chị nhắn em 'khám bệnh' cho máy ngay nhé! 📱🛠️"
+        "Dạ em không hỗ trợ xem tử vi, phong thủy hoặc bói toán ạ. Em có thể giúp tra cứu câu hỏi về thiết bị hoặc dịch vụ sửa chữa FixMate."
     ),
 
     "TRIVIA_RIDDLE": (
-        "Dạ câu đố rất thú vị ạ! 😊 Tuy nhiên, em là AI chuyên trách hỗ trợ khách hàng của trung tâm sửa chữa FixMate, "
-        "em xin phép tập trung thời gian để giải đáp các vấn đề về thiết bị công nghệ số (điện thoại, laptop, iPad, PC) cho khách hàng ạ.\n\n"
-        "Nếu thiết bị của anh/chị đang gặp vấn đề gì cần hỗ trợ, anh/chị nhắn em ngay nhé!"
+        "Dạ em xin phép tập trung vào câu hỏi liên quan đến thiết bị hoặc dịch vụ sửa chữa FixMate ạ."
     ),
 
     "FINANCIAL_PAWNSHOP": (
-        "Dạ, FixMate là hệ thống trung tâm dịch vụ **sửa chữa và bảo hành thiết bị công nghệ**, "
-        "bên em **hoàn toàn không cung cấp dịch vụ cầm đồ, cho vay tài chính hay thế chấp tài sản** ạ! 🔒\n\n"
-        "Bên em chỉ hỗ trợ chính sách trả góp 0% lãi suất qua thẻ tín dụng khi thanh toán chi phí sửa chữa từ 2,000,000đ trở lên thôi ạ. "
-        "Anh/chị cần hỗ trợ kỹ thuật hay báo giá sửa máy cứ nhắn em nhé! 😊"
+        "Dạ em chưa có dữ liệu xác nhận FixMate có cung cấp dịch vụ cầm đồ, cho vay hoặc thế chấp, nên không thể khẳng định chính sách của cửa hàng ạ. "
+        "Anh/chị vui lòng xác nhận trực tiếp với nhân viên nếu đang hỏi về dịch vụ này."
     ),
 
     "EMOTIONAL_COUNSELING": (
@@ -130,34 +105,25 @@ REFUSAL_MESSAGES = {
     ),
 
     "MAPS_TRAFFIC": (
-        "Dạ em là AI hỗ trợ kỹ thuật sửa chữa thiết bị công nghệ ạ! Em xin phép gửi thông tin địa chỉ các chi nhánh của FixMate để anh/chị tiện tra cứu chỉ đường trên Google Maps nhé: 📍\n"
-        "• Hà Nội: 123 Cầu Giấy | 456 Lê Duẩn, Hai Bà Trưng\n"
-        "• TP.HCM: 789 Cách Mạng Tháng 8, Quận 10\n"
-        "Các chi nhánh đều có chỗ để xe máy và ô tô thuận tiện đón tiếp anh/chị ạ! 😊"
+        "Dạ em không có dữ liệu giao thông hoặc chỉ đường theo thời gian thực để trả lời chính xác ạ. "
+        "Nếu anh/chị cần địa chỉ chi nhánh FixMate, hãy hỏi cụ thể chi nhánh để em kiểm tra nguồn thông tin hiện có."
     ),
 
     "LEGACY_FEATURE_PHONE": (
-        "Dạ **FixMate chuyên sâu về thiết bị công nghệ thông minh** (Smartphone iPhone/Android, Laptop, MacBook, iPad/Tablet, PC và Smartwatch) ạ! 📱💻\n\n"
-        "Với các dòng **điện thoại phổ thông phím bấm đời cũ** _(như Nokia 1280, máy \"cục gạch\"...)_, hiện linh kiện thay thế từ hãng gần như đã ngưng sản xuất nên bên em chưa hỗ trợ sửa chữa dòng máy này. Rất mong anh/chị thông cảm ạ! 🙏\n\n"
-        "Nếu anh/chị có Smartphone, Laptop, iPad hoặc Smartwatch cần kiểm tra hay thay linh kiện, em luôn sẵn sàng hỗ trợ miễn phí 100% khâu kiểm tra nhé! 😊"
+        "Dạ em chưa tìm thấy thông tin xác nhận dịch vụ cho dòng điện thoại này trong dữ liệu đang tra cứu. "
+        "Em chưa thể kết luận cửa hàng có nhận sửa hay không; anh/chị vui lòng liên hệ số điện thoại gặp nhân viên để xác nhận trước ạ."
     ),
 
     "UNSPECIFIED_DEVICE": (
         "Dạ em Linh bên FixMate đây ạ! 😊 Em chưa biết rõ anh/chị đang muốn kiểm tra dòng máy cụ thể nào ạ.\n\n"
-        "Anh/chị có thể xem tên máy trong **Cài đặt → Giới thiệu** (hoặc mặt đáy laptop), rồi nhắn giúp em **tên thiết bị + tình trạng máy** _(ví dụ: iPhone 14 Pro chai pin, Dell XPS không sạc được...)_ để em tư vấn chính xác — hoặc mang máy qua cửa hàng để kỹ thuật viên kiểm tra **MIỄN PHÍ 100%** ạ! 🛠️"
+        "Anh/chị có thể xem tên máy trong **Cài đặt → Giới thiệu** (hoặc mặt đáy laptop), rồi nhắn giúp em **tên thiết bị + tình trạng máy** _(ví dụ: iPhone 14 Pro chai pin, Dell XPS không sạc được...)_ để em hỗ trợ đúng cho mình ạ."
     ),
 }
 
 
 # ─── Device Model Plausibility & Generation Rules ────────────────────────────
 
-MAX_SUPPORTED_IPHONE_GEN = 17
 INVALID_IPHONE_NUMS = {0, 1, 2, 9}
-MAX_CATALOG_IPHONE_GEN = 15
-
-MAX_SUPPORTED_GALAXY_S_GEN = 26
-MAX_CATALOG_GALAXY_S_GEN = 24
-MAX_SUPPORTED_GALAXY_Z_GEN = 8
 
 LEGACY_FEATURE_PHONE_KEYWORDS = [
     'nokia 1280', 'nokia 105', 'nokia 106', 'nokia 110', 'nokia 1110', 'nokia 1200',
@@ -176,23 +142,11 @@ VAGUE_DEVICE_PHRASES = [
 ]
 
 
-def _build_unrealistic_device_reply(detected_name: str, family_hint: Optional[str] = None) -> str:
-    """Formulate a polite, factual reply when a user names an unreleased or non-existent model."""
-    if family_hint == 'iphone':
-        return (
-            f"Dạ em chưa ghi nhận dòng máy **{detected_name}** trên thị trường ạ "
-            f"(hiện Apple mới phát hành đến dòng **iPhone {MAX_SUPPORTED_IPHONE_GEN} series**) 😅\n\n"
-            "Anh/chị kiểm tra lại đúng tên dòng máy đang sử dụng giúp em nhé _(ví dụ: **iPhone 13**, **iPhone 14 Pro**, **iPhone 15 Pro Max**, **iPhone 16** hoặc **iPhone 17**)_ để em tư vấn và hỗ trợ chính xác nhất ạ! 📱"
-        )
-    if family_hint == 'samsung':
-        return (
-            f"Dạ em chưa ghi nhận dòng máy **{detected_name}** trên thị trường ạ "
-            f"(dòng Samsung Galaxy S chính hãng hiện mới đến **S{MAX_SUPPORTED_GALAXY_S_GEN} series**, dòng gập đến **Z Fold/Flip {MAX_SUPPORTED_GALAXY_Z_GEN}**) 😅\n\n"
-            "Anh/chị kiểm tra lại giúp em đúng tên model máy _(ví dụ: **Galaxy S23 Ultra**, **S24**, **S25**, **Z Fold 6**, **A55**...)_ để em tư vấn chuẩn xác nhé! 📱"
-        )
+def _build_unrealistic_device_reply(detected_name: str) -> str:
+    """Ask the customer to verify a suspicious model without relying on stale release limits."""
     return (
-        f"Dạ tên dòng máy **{detected_name}** có vẻ chưa chính xác hoặc hãng chưa phát hành trên thị trường ạ! 😅\n\n"
-        "Anh/chị kiểm tra lại tên máy trong phần **Giới thiệu thiết bị** (hoặc mặt dưới laptop) rồi gửi lại giúp em để bên em kiểm tra đúng linh kiện & dịch vụ nhé! 📱💻"
+        f"Dạ em chưa xác nhận được model **{detected_name}** theo tên vừa gửi ạ. "
+        "Anh/chị kiểm tra lại tên trong phần **Giới thiệu thiết bị** rồi gửi lại giúp em để em đối chiếu đúng danh mục nhé."
     )
 
 
@@ -200,7 +154,7 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
     """
     Shared validator for device model references across both general chat and booking steps.
     Checks:
-      1. Unrealistic / unreleased / non-existent model numbers (e.g., iPhone 18, iPhone 99, Samsung S50).
+      1. Clearly malformed model numbers and numeric placeholders.
       2. Legacy keypad feature phones (e.g., Nokia 1280, cục gạch).
       3. Vague/unspecified device placeholders (e.g., 'máy gì đó', 'không nhớ tên máy').
     """
@@ -223,11 +177,11 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
             suffix = (ip_m.group(2) or '').strip()
             suffix = 'Pro Max' if suffix in ('prm', 'promax', 'pro max') else suffix.title()
             display = f"iPhone {num}{(' ' + suffix) if suffix else ''}".strip()
-            if num in INVALID_IPHONE_NUMS or num > MAX_SUPPORTED_IPHONE_GEN:
+            if num in INVALID_IPHONE_NUMS or num > 999:
                 return {
                     "category": "UNREALISTIC_DEVICE_MODEL",
-                    "reason": f"Dòng máy {display} không tồn tại hoặc chưa ra mắt",
-                    "reply": _build_unrealistic_device_reply(display, family_hint='iphone'),
+                    "reason": f"Tên model {display} cần được xác nhận",
+                    "reply": _build_unrealistic_device_reply(display),
                 }
 
         # Standalone iPhone shorthand with Pro/Plus/PRM: e.g. "18 promax", "99 pro max", "0 pro max"
@@ -249,15 +203,15 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
             num = int(shorthand_ip_m.group(1))
             suffix = shorthand_ip_m.group(2).strip()
             suffix = 'Pro Max' if suffix in ('prm', 'promax', 'pro max') else suffix.title()
-            if num == 0 or num in INVALID_IPHONE_NUMS or num > MAX_SUPPORTED_IPHONE_GEN:
+            if num == 0 or num in INVALID_IPHONE_NUMS or num > 999:
                 display = f"iPhone {num} {suffix}"
                 return {
                     "category": "UNREALISTIC_DEVICE_MODEL",
-                    "reason": f"Dòng máy {display} không tồn tại hoặc chưa ra mắt",
-                    "reply": _build_unrealistic_device_reply(display, family_hint='iphone'),
+                    "reason": f"Tên model {display} cần được xác nhận",
+                    "reply": _build_unrealistic_device_reply(display),
                 }
 
-    # 1B. Samsung Galaxy S series (S3..S10, S20..S26 valid; S0, S11..S19, S27+ invalid)
+    # 1B. Samsung Galaxy S series: only reject clearly malformed numeric placeholders.
     ss_s_m = re.search(
         r'\b(?:(?:samsung|galaxy|ss)\s+)+(?:galaxy\s+)?s0*(\d{1,4})(?:\s*(ultra|plus|\+|fe))?\b',
         norm,
@@ -267,11 +221,11 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
         num = int(ss_s_m.group(1))
         suf = (ss_s_m.group(2) or '').strip()
         disp = f"Samsung Galaxy S{num}{(' ' + suf.title()) if suf else ''}".strip()
-        if num == 0 or num in (1, 2) or (11 <= num <= 19) or num > MAX_SUPPORTED_GALAXY_S_GEN:
+        if num == 0 or num in (1, 2) or num > 999:
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Dòng máy {disp} không tồn tại hoặc chưa ra mắt",
-                "reply": _build_unrealistic_device_reply(disp, family_hint='samsung'),
+                "reason": f"Tên model {disp} cần được xác nhận",
+                "reply": _build_unrealistic_device_reply(disp),
             }
 
     # Bare "s50" / "s30 ultra" without "samsung" word (safe guard against Vivobook/Asus S14/S15 laptops)
@@ -279,12 +233,12 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
     if bare_s_m and not any(lb in norm for lb in ['asus', 'vivobook', 'lenovo', 'ideapad', 'hp', 'acer', 'dell', 'msi', 'watch', 'aw']):
         num = int(bare_s_m.group(1))
         suf = (bare_s_m.group(2) or '').strip()
-        if num > MAX_SUPPORTED_GALAXY_S_GEN and (suf or strict_booking):
+        if num > 999:
             disp = f"Samsung Galaxy S{num}{(' ' + suf.title()) if suf else ''}".strip()
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Dòng máy {disp} không tồn tại hoặc chưa ra mắt",
-                "reply": _build_unrealistic_device_reply(disp, family_hint='samsung'),
+                "reason": f"Tên model {disp} cần được xác nhận",
+                "reply": _build_unrealistic_device_reply(disp),
             }
 
     # 1C. Samsung Galaxy Z Fold / Z Flip / Note
@@ -292,53 +246,53 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
     if z_m:
         variant = z_m.group(1).title()
         num = int(z_m.group(2))
-        if num == 0 or num > MAX_SUPPORTED_GALAXY_Z_GEN:
+        if num == 0 or num > 999:
             disp = f"Samsung Galaxy Z {variant} {num}"
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Dòng máy {disp} chưa ra mắt",
-                "reply": _build_unrealistic_device_reply(disp, family_hint='samsung'),
+                "reason": f"Tên model {disp} cần được xác nhận",
+                "reply": _build_unrealistic_device_reply(disp),
             }
 
     note_m = re.search(r'\b(?:samsung|galaxy)\s*note\s*0*(\d{1,3})\b', norm, re.IGNORECASE)
     if note_m:
         num = int(note_m.group(1))
-        if num == 0 or (11 <= num <= 19) or num >= 21:
+        if num == 0 or num > 999:
             disp = f"Samsung Galaxy Note {num}"
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Dòng máy {disp} không tồn tại",
-                "reply": _build_unrealistic_device_reply(disp, family_hint='samsung'),
+                "reason": f"Tên model {disp} cần được xác nhận",
+                "reply": _build_unrealistic_device_reply(disp),
             }
 
     # 1D. MacBook Apple Silicon M-series / Apple Watch / Xiaomi / Redmi / Oppo
     mac_m = re.search(r'\b(?:macbook(?:\s+(?:air|pro))?|mac)\s+m0*(\d{1,3})\b', norm, re.IGNORECASE)
     if mac_m:
         num = int(mac_m.group(1))
-        if num == 0 or num > 6:
+        if num == 0 or num > 999:
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"MacBook M{num} chưa tồn tại",
+                "reason": f"Tên model MacBook M{num} cần được xác nhận",
                 "reply": _build_unrealistic_device_reply(f"MacBook M{num}"),
             }
 
     aw_m = re.search(r'\b(?:apple\s*watch|aw)\s*(?:series|sr)\s*0*(\d{1,3})\b', norm, re.IGNORECASE)
     if aw_m:
         num = int(aw_m.group(1))
-        if num == 0 or num > 12:
+        if num == 0 or num > 999:
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Apple Watch Series {num} chưa tồn tại",
+                "reason": f"Tên model Apple Watch Series {num} cần được xác nhận",
                 "reply": _build_unrealistic_device_reply(f"Apple Watch Series {num}"),
             }
 
     aw_ultra_m = re.search(r'\b(?:apple\s*watch|aw)\s*ultra\s*0*(\d{1,3})\b', norm, re.IGNORECASE)
     if aw_ultra_m:
         num = int(aw_ultra_m.group(1))
-        if num == 0 or num > 4:
+        if num == 0 or num > 999:
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"Apple Watch Ultra {num} chưa tồn tại",
+                "reason": f"Tên model Apple Watch Ultra {num} cần được xác nhận",
                 "reply": _build_unrealistic_device_reply(f"Apple Watch Ultra {num}"),
             }
 
@@ -350,11 +304,11 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
     if other_brand_m:
         brand_lbl = other_brand_m.group(1).title()
         num = int(other_brand_m.group(2))
-        if num == 0 or num >= 25:
+        if num == 0 or num > 999:
             disp = f"{brand_lbl} {num}"
             return {
                 "category": "UNREALISTIC_DEVICE_MODEL",
-                "reason": f"{disp} không tồn tại hoặc chưa ra mắt",
+                "reason": f"Tên model {disp} cần được xác nhận",
                 "reply": _build_unrealistic_device_reply(disp),
             }
 
@@ -384,36 +338,6 @@ def inspect_device_model(text: str, strict_booking: bool = False) -> Optional[Di
         }
 
     return None
-
-
-def is_newer_unlisted_device(device: str) -> bool:
-    """
-    Returns True when a real, currently valid newer device model (e.g. iPhone 16/17,
-    Galaxy S25/S26, Z Fold 7/8) is named so responses can note honestly that online
-    static pricing isn't pre-listed yet and offer free in-store inspection & quote.
-    """
-    if not device or not device.strip():
-        return False
-    norm = remove_accents(device.strip().lower())
-
-    ip_m = re.search(r'\b(?:iphone|ip)\s*0*(\d{1,2})\b', norm)
-    if ip_m:
-        num = int(ip_m.group(1))
-        if MAX_CATALOG_IPHONE_GEN < num <= MAX_SUPPORTED_IPHONE_GEN:
-            return True
-
-    ss_m = re.search(r'\b(?:(?:samsung|galaxy)\s+)*s0*(\d{2})\b', norm)
-    if ss_m:
-        num = int(ss_m.group(1))
-        if MAX_CATALOG_GALAXY_S_GEN < num <= MAX_SUPPORTED_GALAXY_S_GEN:
-            return True
-
-    if re.search(r'\bz\s*(?:fold|flip)\s*[78]\b', norm):
-        return True
-    if re.search(r'\bmacbook(?:\s+(?:air|pro))?\s+m[56]\b', norm):
-        return True
-
-    return False
 
 
 # ─── Query Validator ─────────────────────────────────────────────────────────
@@ -992,7 +916,7 @@ def validate_phone_number(phone: str) -> Tuple[bool, Optional[str]]:
 def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     """
     Validates device model during booking.
-    Rejects non-electronic appliances, vehicles, mechanical watches, unrealistic/unreleased models,
+    Rejects non-electronic appliances, vehicles, mechanical watches, clearly malformed numeric model placeholders,
     obsolete keypad phones, joke/vague devices, pure digits, and keyboard smashing.
     """
     if not device or not device.strip():
@@ -1021,7 +945,7 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     if norm_dev in generic_only:
         return False, "Dạ anh/chị nhắn giúp em cụ thể hơn là **hãng hoặc dòng máy nào** _(ví dụ: iPhone 14, Galaxy S24, Laptop Dell, iPad Air...)_ để kỹ thuật viên chuẩn bị đúng linh kiện nhé! 🛠️"
 
-    # Unrealistic / unreleased models, legacy feature phones, and vague/troll placeholders
+    # Malformed model numbers, legacy feature phones, and vague/troll placeholders
     device_issue = inspect_device_model(clean_dev, strict_booking=True)
     if device_issue:
         return False, device_issue["reply"]
@@ -1035,8 +959,8 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     for k in vehicle_kws:
         if re.search(r'\b' + re.escape(k) + r'\b', norm_dev):
             return False, (
-                f"Dạ, FixMate chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
-                f"Bên em **chưa nhận sửa chữa xe cộ** ạ! Anh/chị có điện thoại hay laptop nào cần hỗ trợ không ạ? 😊"
+                f"Dạ em chưa có dữ liệu xác nhận FixMate có nhận sửa xe, nên chưa thể khẳng định cửa hàng có hỗ trợ hạng mục này hay không ạ. "
+                f"Anh/chị vui lòng hỏi nhân viên để xác nhận trước nhé."
             )
 
     # White goods / Home appliances
@@ -1048,16 +972,24 @@ def validate_device_model(device: str) -> Tuple[bool, Optional[str]]:
     for k in home_appliance_kws:
         if re.search(r'\b' + re.escape(k) + r'\b', norm_dev) and not any(f in norm_dev for f in ['quat tan nhiet', 'quat laptop']):
             return False, (
-                f"Dạ, FixMate chỉ chuyên sửa chữa thiết bị công nghệ số (Điện thoại, Laptop, Tablet, PC, Smartwatch) ạ. 📱💻\n\n"
-                f"Bên em **chưa nhận sửa chữa đồ gia dụng / điện lạnh** ạ! Anh/chị có điện thoại hay laptop nào cần hỗ trợ không ạ? 😊"
+                f"Dạ em chưa có dữ liệu xác nhận FixMate có nhận sửa thiết bị gia dụng hoặc điện lạnh, nên chưa thể khẳng định cửa hàng có hỗ trợ hạng mục này hay không ạ. "
+                f"Anh/chị vui lòng hỏi nhân viên để xác nhận trước nhé."
             )
 
     # Mechanical watches
     mech_kws = ['dong ho co', 'dong ho co khi', 'chay co', 'automatic', 'rolex', 'seiko co', 'orient co']
     if any(k in norm_dev for k in mech_kws) and not any(k in norm_dev for k in ['apple watch', 'galaxy watch', 'garmin', 'smartwatch']):
         return False, (
-            "Dạ, FixMate chuyên về thiết bị điện tử và **đồng hồ thông minh (Smartwatch)**. ⌚\n\n"
-            "Hiện tại bên em **chưa nhận sửa đồng hồ cơ truyền thống** ạ! Anh/chị có thiết bị công nghệ nào khác cần hỗ trợ không ạ? 😊"
+            "Dạ em chưa có dữ liệu xác nhận FixMate có nhận sửa đồng hồ cơ, nên chưa thể khẳng định cửa hàng có hỗ trợ hạng mục này hay không ạ. "
+            "Anh/chị vui lòng hỏi nhân viên để xác nhận trước nhé."
+        )
+
+    # Camera / Lens (DSLR / Mirrorless)
+    cam_kws = ['may anh', 'ong kinh', 'lens', 'canon', 'nikon', 'fujifilm', 'dslr', 'mirrorless']
+    if any(re.search(r'\b' + re.escape(k) + r'\b', norm_dev) for k in cam_kws) and 'dien thoai' not in norm_dev and 'iphone' not in norm_dev:
+        return False, (
+            "Dạ hiện tại FixMate chỉ tập trung sửa chữa **Điện thoại, Laptop và PC** (có hỗ trợ thay camera điện thoại), "
+            "chưa nhận sửa **máy ảnh cơ / ống kính chuyên dụng** ạ! 📷"
         )
 
     # Living beings / Absurd items
@@ -1106,7 +1038,7 @@ def validate_issue_description(issue: str) -> Tuple[bool, Optional[str]]:
     if any(k in norm_issue for k in uncertain_issues):
         return False, (
             "Dạ nếu anh/chị chưa rõ lỗi kỹ thuật bên trong, mình chỉ cần nêu biểu hiện đơn giản bên ngoài "
-            "(ví dụ: sập nguồn, sạc không vào, đơ lag...) hoặc nhắn **\"Kiểm tra tổng quát\"** để kỹ thuật viên kiểm tra miễn phí giúp mình nhé ạ! 😊"
+            "(ví dụ: sập nguồn, sạc không vào, đơ lag...) hoặc nhắn **\"Kiểm tra tổng quát\"** để ghi rõ nhu cầu trong phiếu tiếp nhận ạ."
         )
 
     # Troll / meaningless statements
@@ -1127,7 +1059,7 @@ def validate_issue_description(issue: str) -> Tuple[bool, Optional[str]]:
     # Check for illegal requests
     illegal_check = re.search(r'\b(trom|an cap|hack nick|theo doi|nghe len|quay len)\b', norm_issue)
     if illegal_check:
-        return False, "Dạ FixMate tuân thủ pháp luật và không hỗ trợ xử lý thiết bị trộm cắp, bẻ khóa bất hợp pháp hay cài phần mềm theo dõi ạ! 🔒"
+        return False, "Dạ em không thể hỗ trợ bẻ khóa trái phép hoặc cài phần mềm theo dõi người khác ạ."
 
     return True, None
 
@@ -1138,7 +1070,7 @@ def validate_expected_date(date_input: str) -> Tuple[bool, Optional[str], Option
     Returns (is_valid, formatted_date_YYYY_MM_DD, error_message).
     """
     if not date_input or not date_input.strip():
-        return False, None, "Dạ anh/chị muốn đặt lịch hẹn vào ngày nào ạ? (Ví dụ: ngày mai, hoặc DD/MM/YYYY) 📅"
+        return False, None, "Dạ anh/chị muốn ghi nhận ngày mong muốn nào trên phiếu ạ? (Ví dụ: ngày mai hoặc DD/MM/YYYY) 📅"
 
     clean_d = date_input.strip()
     norm_d = remove_accents(clean_d.lower())
@@ -1198,8 +1130,8 @@ def validate_expected_date(date_input: str) -> Tuple[bool, Optional[str], Option
             # Reject dates too far (> 60 days)
             if target_date > (now + timedelta(days=60)).date():
                 return False, None, (
-                    "Dạ hệ thống chỉ hỗ trợ đặt lịch hẹn trước trong vòng **60 ngày** tới thôi ạ. 📅\n"
-                    "Anh/chị vui lòng chọn một ngày gần hơn giúp em nhé!"
+                    "Dạ hệ thống chỉ cho phép ghi ngày mong muốn trong vòng **60 ngày** tới trên phiếu ạ. 📅\n"
+                    "Anh/chị vui lòng chọn một ngày gần hơn giúp em nhé. Ngày này chưa xác nhận lịch trống tại cửa hàng."
                 )
 
             return True, target_date.strftime("%Y-%m-%d"), None
@@ -1211,4 +1143,4 @@ def validate_expected_date(date_input: str) -> Tuple[bool, Optional[str], Option
         except Exception:
             pass
 
-    return False, None, "Dạ em chưa nhận diện được ngày hẹn. Anh/chị nhắn giúp em ngày muốn ghé (Ví dụ: **ngày mai** hoặc **20/10**) nhé! 📅"
+    return False, None, "Dạ em chưa nhận diện được ngày mong muốn. Anh/chị nhắn ngày cần ghi trên phiếu (ví dụ: **ngày mai** hoặc **20/10**) nhé! 📅"

@@ -364,6 +364,12 @@ export const BookingPage = () => {
     [brands, selectedCategoryId]
   );
 
+  useEffect(() => {
+    if (displayedBrands.length > 0 && !displayedBrands.some((b) => String(b.id) === String(selectedBrandId))) {
+      setSelectedBrandId(displayedBrands[0].id);
+    }
+  }, [displayedBrands, selectedBrandId]);
+
   const suggestedIssues = useMemo(
     () => getSuggestedIssuesByCategory(bookingDeviceCtx),
     [bookingDeviceCtx]

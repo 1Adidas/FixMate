@@ -1,7 +1,7 @@
 """
-Direct Database Knowledge & Retrieval Engine
-Truy vấn trực tiếp dữ liệu từ cơ sở dữ liệu MySQL (services, spare_parts, FAQ, settings)
-và các tệp tri thức cục bộ; chấm điểm token + bi-gram với chuẩn hóa dấu tiếng Việt.
+Database Knowledge & Retrieval Engine
+Nạp dữ liệu từ MySQL khi khởi động/yêu cầu reload cùng các tệp tri thức cục bộ;
+chấm điểm token + bi-gram với chuẩn hóa dấu tiếng Việt.
 """
 import re
 import unicodedata
@@ -21,6 +21,15 @@ logger = logging.getLogger(__name__)
 
 KNOWLEDGE_DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "knowledge_docs"
 KNOWLEDGE_DOCS_DIR.mkdir(parents=True, exist_ok=True)
+
+# These files contain operational rules for the assistant, not customer-facing
+# evidence. Keep them available to admins on disk, but never embed/retrieve them.
+NON_RAG_CONTROL_DOCS = {
+    "01_chinh_sach_bao_hanh_toan_dien.md",
+    "02_quy_trinh_sua_chua_minh_bach.md",
+    "03_bang_gia_dich_vu_va_linh_kien.md",
+    "05_chinh_sach_khuyen_mai_uu_dai.md",
+}
 
 
 def extract_text_from_file(file_path: Path) -> str:
@@ -118,10 +127,18 @@ def tokenize(text: str) -> List[str]:
     return words + bigrams
 
 
+def _is_internal_test_service(service: Dict) -> bool:
+    """Hide clearly marked test/demo rows from customer-facing AI knowledge."""
+    labels = remove_accents(
+        f"{service.get('service_name', '')} {service.get('service_category', '')}"
+    )
+    return bool(re.search(r'\b(?:test|demo|sample|dummy|internal)\b', labels))
+
+
 class DirectDatabaseKnowledgeEngine:
     """
     Direct Database Knowledge Engine:
-    - Truy vấn trực tiếp dữ liệu thời gian thực từ các bảng MySQL (services, spare_parts, chatbot_knowledge_base, settings) và tệp tri thức cục bộ
+    - Nạp dữ liệu từ MySQL (services, spare_parts, chatbot_knowledge_base, settings) khi khởi động/reload; dùng snapshot trong bộ nhớ cho yêu cầu chat
     - Chuẩn hóa dấu tiếng Việt và chấm điểm khớp token + bi-gram nhanh, chính xác
     - Hỗ trợ đầy đủ tìm kiếm tiếng Việt có dấu, không dấu và từ đồng nghĩa/viết tắt
     """
@@ -152,9 +169,9 @@ class DirectDatabaseKnowledgeEngine:
             self._chroma_collection = None
 
     def _sync_chroma(self):
-        """Sync current documents into ChromaDB vector store."""
+        """Sync current documents and remove vectors no longer present in RAG."""
         self._init_chroma()
-        if self._chroma_collection is None or not self.documents:
+        if self._chroma_collection is None:
             return
         try:
             ids = []
@@ -175,7 +192,7 @@ class DirectDatabaseKnowledgeEngine:
                 docs.append(content[:4000])
                 metas.append(clean_meta)
 
-            # Upsert in batches to avoid SQLite variable limits
+            # Upsert in batches to avoid SQLite variable limits.
             batch_size = 50
             for i in range(0, len(ids), batch_size):
                 self._chroma_collection.upsert(
@@ -183,7 +200,18 @@ class DirectDatabaseKnowledgeEngine:
                     documents=docs[i:i + batch_size],
                     metadatas=metas[i:i + batch_size],
                 )
+
+            # ChromaDB persists vectors between restarts. Delete removed/excluded
+            # docs so old policy-instruction chunks cannot linger in the index.
+            current_ids = set(ids)
+            existing_ids = self._chroma_collection.get(include=[]).get("ids", [])
+            stale_ids = [doc_id for doc_id in existing_ids if doc_id not in current_ids]
+            for i in range(0, len(stale_ids), batch_size):
+                self._chroma_collection.delete(ids=stale_ids[i:i + batch_size])
+
             logger.info(f"🧠 ChromaDB synced {len(ids)} vectors into 'fixmate_knowledge'")
+            if stale_ids:
+                logger.info(f"🧹 Removed {len(stale_ids)} stale vectors from 'fixmate_knowledge'")
         except Exception as e:
             logger.warning(f"⚠️ ChromaDB sync skipped ({e})")
 
@@ -326,7 +354,7 @@ class DirectDatabaseKnowledgeEngine:
 
         # 1. Services & Prices from MySQL `services` table
         try:
-            services = load_services()
+            services = [svc for svc in load_services() if not _is_internal_test_service(svc)]
             for svc in services:
                 price = svc.get('base_price')
                 price_str = f"{int(price):,}đ" if price is not None else "Liên hệ báo giá"
@@ -338,9 +366,7 @@ class DirectDatabaseKnowledgeEngine:
                     f"Dịch vụ: {svc_name}\n"
                     f"Thuộc nhóm danh mục: {cat_name}\n"
                     f"Giá niêm yết: {price_str}\n"
-                    f"Thời gian thực hiện: khoảng {time_str} (lấy ngay tại cửa hàng)\n"
-                    f"Bảo hành: từ 6 đến 12 tháng (đổi mới nếu phát sinh lỗi kỹ thuật)\n"
-                    f"Đặc điểm: Giá đã trọn gói công tháo lắp và kiểm tra máy MIỄN PHÍ 100%, khách hàng được ngồi quan sát trực tiếp kỹ thuật viên thao tác."
+                    f"Thời gian dự kiến: {time_str}"
                 )
 
                 aliases = get_service_aliases(svc_name, cat_name)
@@ -354,6 +380,7 @@ class DirectDatabaseKnowledgeEngine:
                     "normalized": remove_accents(doc_text),
                     "tokens": tokens,
                     "title": svc_name,
+                    "aliases": aliases,
                     "metadata": {
                         "source": "service",
                         "type": "service_price",
@@ -369,7 +396,7 @@ class DirectDatabaseKnowledgeEngine:
 
         # 1.5 Synthesized Catalog of All Services & Categories from MySQL
         try:
-            services = load_services()
+            services = [svc for svc in load_services() if not _is_internal_test_service(svc)]
             cat_groups = {}
             for s in services:
                 c = s.get('service_category', 'Chung')
@@ -381,17 +408,11 @@ class DirectDatabaseKnowledgeEngine:
                 cat_groups[c].append(f"• {s['service_name']}: {p_str}{t_str}")
 
             catalog_lines = [
-                "BẢNG DANH MỤC TOÀN BỘ CÁC NHÓM DỊCH VỤ SỬA CHỮA NIÊM YẾT TẠI FIXMATE (TỪ CSDL):"
+                "BẢNG DANH MỤC TOÀN BỘ CÁC NHÓM DỊCH VỤ SỬA CHỮA NIÊM YẾT TẠI FIXMATE:"
             ]
             for c_name, s_lines in cat_groups.items():
                 catalog_lines.append(f"\n📂 Nhóm: {c_name}")
                 catalog_lines.extend(s_lines)
-
-            catalog_lines.append("\n🛠️ Dịch vụ bổ sung tại cửa hàng:")
-            catalog_lines.append("• Sửa chữa & Hàn phục hồi chân ốc bản lề laptop: 250,000đ - 350,000đ (lấy ngay sau 60 phút)")
-            catalog_lines.append("• Thay mới cặp bản lề laptop chính hãng: 350,000đ - 550,000đ")
-            catalog_lines.append("• Dán kính cường lực KingKong 9D chống nhìn trộm: 35,000đ")
-            catalog_lines.append("\n💡 Quyền lợi: Mọi dịch vụ đều bao gồm công tháo lắp và kiểm tra máy MIỄN PHÍ 100%, bảo hành điện tử 6 - 12 tháng.")
 
             catalog_content = "\n".join(catalog_lines)
             catalog_aliases = [
@@ -432,14 +453,13 @@ class DirectDatabaseKnowledgeEngine:
                     price_int = None
                     price_str = "Liên hệ"
                 stock = part.get('stock_quantity', 0) or 0
-                stock_str = f"còn hàng ({stock} sản phẩm sẵn sàng)" if stock > 0 else "liên hệ đặt hàng"
+                stock_str = str(stock)
 
                 doc_text = (
                     f"Linh kiện: {p_name}\n"
                     f"Giá niêm yết: {price_str}\n"
-                    f"Tình trạng kho: {stock_str}\n"
-                    f"Thời hạn bảo hành: 6 tháng (1-đổi-1 nếu lỗi do nhà sản xuất)\n"
-                    f"Cam kết: 100% linh kiện chính hãng hoặc linh kiện cao cấp chuẩn nhà máy, khách hàng được kiểm tra tem mác niêm phong trước khi lắp ráp."
+                    f"Số lượng được ghi nhận trong dữ liệu tồn kho: {stock_str}\n"
+                    "Giá và số lượng này không phải báo giá sửa chữa, không xác nhận hàng còn thực tế, nguồn gốc, bảo hành hoặc dịch vụ lắp/thay tương ứng."
                 )
 
                 aliases = get_part_aliases(p_name)
@@ -504,26 +524,34 @@ class DirectDatabaseKnowledgeEngine:
                 except Exception:
                     branches_data = []
 
-                branch_lines = ["Hệ thống chi nhánh & Hotline tiếp nhận FixMate:"]
+                branch_lines = ["Thông tin chi nhánh FixMate:"]
                 for b in branches_data:
                     b_name = b.get('name', '')
                     b_addr = b.get('address', '')
                     b_hotline = b.get('hotline', '')
                     b_note = b.get('note', '')
-                    branch_lines.append(f"• **{b_name}**: {b_addr}. Hotline: {b_hotline} ({b_note})")
+                    branch = f"• **{b_name}**: {b_addr}".strip()
+                    if b_hotline:
+                        branch += f". Hotline: {b_hotline}"
+                    if b_note:
+                        branch += f" ({b_note})"
+                    if b_name or b_addr:
+                        branch_lines.append(branch)
 
-                hours = settings_dict.get('opening_hours', '08:00 – 21:00 mỗi ngày, kể cả Chủ Nhật & Lễ')
-                hotline = settings_dict.get('store_hotline', '1900 6868')
-                phone = settings_dict.get('store_phone', '024 7300 6868')
-                email = settings_dict.get('store_email', 'hotro@fixmate.vn')
-                warranty = settings_dict.get('warranty_policy', 'Bảo hành điện tử 6 – 24 tháng theo số điện thoại chính chủ, 1 đổi 1 trong 30 ngày.')
+                hours = settings_dict.get('opening_hours', '').strip()
+                hotline = settings_dict.get('store_hotline', '').strip()
+                phone = settings_dict.get('store_phone', '').strip()
+                email = settings_dict.get('store_email', '').strip()
 
-                branch_lines.append(f"\n- **Giờ mở cửa:** {hours}")
-                branch_lines.append(f"- **Tổng đài CSKH toàn quốc:** {hotline}")
-                branch_lines.append(f"- **Điện thoại bàn:** {phone}")
-                branch_lines.append(f"- **Email hỗ trợ:** {email}")
-                branch_lines.append(f"- **Chính sách bảo hành:** {warranty}")
-                branch_lines.append("- **Tiện ích:** Có bãi đỗ xe ô tô và bãi giữ xe máy rộng rãi, bảo vệ dắt xe miễn phí 100%.")
+                if hours:
+                    branch_lines.append(f"\n- **Giờ mở cửa:** {hours}")
+                if hotline:
+                    branch_lines.append(f"- **Tổng đài CSKH toàn quốc:** {hotline}")
+                if phone:
+                    branch_lines.append(f"- **Điện thoại bàn:** {phone}")
+                if email:
+                    branch_lines.append(f"- **Email hỗ trợ:** {email}")
+                # Keep only settings-backed branch facts here. Amenities need their own verified source.
 
                 settings_text = "\n".join(branch_lines)
                 settings_aliases = [
@@ -536,17 +564,22 @@ class DirectDatabaseKnowledgeEngine:
                 for sa in settings_aliases:
                     settings_tokens.update(tokenize(sa) + tokenize(remove_accents(sa)))
 
-                new_docs.append({
-                    "id": "system_settings_db",
-                    "content": settings_text,
-                    "normalized": remove_accents(settings_text),
-                    "tokens": settings_tokens,
-                    "title": "Thông tin chi nhánh, giờ mở cửa & liên hệ FixMate",
-                    "metadata": {
-                        "source": "system_settings",
-                        "type": "hours_address",
-                    }
-                })
+                has_store_info = (
+                    any(b.get('name') or b.get('address') for b in branches_data)
+                    or bool(hours or hotline or phone or email)
+                )
+                if has_store_info:
+                    new_docs.append({
+                        "id": "system_settings_db",
+                        "content": settings_text,
+                        "normalized": remove_accents(settings_text),
+                        "tokens": settings_tokens,
+                        "title": "Thông tin chi nhánh, giờ mở cửa & liên hệ FixMate",
+                        "metadata": {
+                            "source": "system_settings",
+                            "type": "hours_address",
+                        }
+                    })
         except Exception as e:
             logger.error(f"Error loading system settings from MySQL: {e}")
 
@@ -556,13 +589,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_warranty",
                 "title": "Chính sách bảo hành FixMate",
                 "content": (
-                    "Chính sách bảo hành tại FixMate:\n"
-                    "- Thay màn hình điện thoại/laptop: Bảo hành 6 đến 12 tháng\n"
-                    "- Thay pin: Bảo hành 12 tháng, lỗi là đổi mới 1-đổi-1\n"
-                    "- Sửa chữa mainboard, IC nguồn, vi mạch: Bảo hành 3 đến 6 tháng\n"
-                    "- Vệ sinh, tra keo tản nhiệt: Bảo hành 1 tháng\n"
-                    "- Toàn bộ bảo hành là bảo hành điện tử theo Số điện thoại hoặc Mã đơn hàng (RP-xxxx)\n"
-                    "- Áp dụng đồng bộ tại mọi chi nhánh trên toàn quốc"
+                    "Nguồn dữ liệu hiện tại chưa xác nhận thời hạn và điều kiện bảo hành theo từng dịch vụ. "
+                    "Cần nhân viên kiểm tra chính sách hiện hành trước khi tư vấn."
                 ),
                 "type": "warranty"
             },
@@ -570,13 +598,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_hours_locations",
                 "title": "Giờ mở cửa và Chi nhánh FixMate",
                 "content": (
-                    "Giờ làm việc và địa chỉ các chi nhánh FixMate:\n"
-                    "- Giờ mở cửa: 08:00 - 21:00 mỗi ngày (làm việc xuyên suốt cả Thứ 7, Chủ Nhật và ngày Lễ)\n"
-                    "- Chi nhánh TP.HCM: 789 Đường Cách Mạng Tháng 8, Phường 15, Quận 10, TP. Hồ Chí Minh (Hotline: 028 7300 6868)\n"
-                    "- Chi nhánh Cầu Giấy (Hà Nội): 123 Đường Cầu Giấy, P. Dịch Vọng, Q. Cầu Giấy (Hotline: 024 7300 6868)\n"
-                    "- Chi nhánh Hai Bà Trưng (Hà Nội): 456 Phố Lê Duẩn, P. Phương Liên, Q. Hai Bà Trưng (Hotline: 024 7300 6869)\n"
-                    "- Tổng đài toàn quốc: 1900 6868\n"
-                    "- Email liên hệ: hotro@fixmate.vn"
+                    "Địa chỉ, giờ mở cửa và hotline cần lấy từ cấu hình cửa hàng hiện hành. "
+                    "Không có bản ghi cấu hình thì chưa được xác nhận."
                 ),
                 "type": "hours_address"
             },
@@ -584,12 +607,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_payment",
                 "title": "Phương thức thanh toán FixMate",
                 "content": (
-                    "Phương thức thanh toán tại FixMate:\n"
-                    "- Tiền mặt trực tiếp tại quầy\n"
-                    "- Quẹt thẻ ngân hàng (ATM, Visa, MasterCard, JCB - không phụ phí)\n"
-                    "- Chuyển khoản nhanh qua VietQR 24/7\n"
-                    "- Ví điện tử: MoMo, ZaloPay, VNPay-QR\n"
-                    "- Hỗ trợ xuất hóa đơn VAT điện tử cho doanh nghiệp"
+                    "Nguồn dữ liệu hiện tại chưa xác nhận các hình thức thanh toán đang được cửa hàng hỗ trợ. "
+                    "Cần nhân viên xác nhận trước khi thanh toán."
                 ),
                 "type": "payment"
             },
@@ -597,13 +616,13 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_water_emergency",
                 "title": "Hướng dẫn cấp cứu máy rơi nước, vào nước",
                 "content": (
-                    "CẢNH BÁO KHẨN CẤP - THIẾT BỊ RƠI VÀO NƯỚC / DÍNH NƯỚC:\n"
+                    "HƯỚNG DẪN AN TOÀN KHI THIẾT BỊ RƠI VÀO NƯỚC / DÍNH NƯỚC:\n"
                     "1. TẮT NGUỒN NGAY LẬP TỨC - Tuyệt đối không bật nguồn thử lại!\n"
                     "2. KHÔNG ĐƯỢC CẮM SẠC - Dễ gây chập cháy nổ IC nguồn!\n"
                     "3. KHÔNG DÙNG MÁY SẤY TÓC - Hơi nóng làm hỏng màn hình và đẩy nước sâu vào bo mạch!\n"
                     "4. KHÔNG CHO VÀO THÙNG GẠO - Bụi gạo bám vào cổng sạc và không hút ẩm kịp!\n"
-                    "5. Lau khô bên ngoài bằng khăn mềm, tháo khay SIM và thẻ nhớ.\n"
-                    "6. Mang máy đến FixMate CÀNG SỚM CÀNG TỐT (trong 2 giờ đầu) để kỹ thuật viên tháo pin và sấy siêu âm chuyên dụng!"
+                    "5. Lau khô bên ngoài bằng khăn mềm và để thiết bị ở nơi khô thoáng.\n"
+                    "Liên hệ kỹ thuật viên để được hướng dẫn kiểm tra tiếp theo; chưa xác nhận dịch vụ hoặc thời gian tiếp nhận."
                 ),
                 "type": "emergency"
             },
@@ -611,11 +630,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_free_inspection",
                 "title": "Chính sách kiểm tra máy và báo giá miễn phí",
                 "content": (
-                    "Chính sách kiểm tra máy tại FixMate:\n"
-                    "- Kiểm tra máy, chẩn đoán lỗi và báo giá hoàn toàn MIỄN PHÍ 100%.\n"
-                    "- Kỹ thuật viên kiểm tra trực tiếp trước mặt khách hàng, chỉ rõ nguyên nhân hư hỏng.\n"
-                    "- Khách hàng không đồng ý sửa hoặc mang máy về hoàn toàn KHÔNG MẤT BẤT KỲ KHOẢN PHÍ NÀO.\n"
-                    "- Cam kết không vẽ thêm bệnh, báo đúng giá niêm yết."
+                    "Nguồn dữ liệu hiện tại chưa xác nhận phí kiểm tra và điều kiện miễn phí. "
+                    "Cần nhân viên xác nhận trước khi khách mang thiết bị đến."
                 ),
                 "type": "free_check"
             },
@@ -623,10 +639,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_data_safety",
                 "title": "Chính sách bảo mật và an toàn dữ liệu",
                 "content": (
-                    "Chính sách bảo mật và an toàn dữ liệu:\n"
-                    "- Sửa chữa phần cứng và thay thế linh kiện (màn hình, pin, camera, cáp sạc, ép kính...) HOÀN TOÀN KHÔNG MẤT DỮ LIỆU.\n"
-                    "- Dữ liệu cá nhân, danh bạ, hình ảnh, tài khoản của khách hàng được bảo mật và giữ nguyên 100%.\n"
-                    "- Chỉ khi sửa chữa liên quan đến ổ cứng hỏng nặng, lỗi treo logo hoặc cài lại hệ điều hành mới có nguy cơ mất dữ liệu, và kỹ thuật viên luôn thông báo để khách hàng sao lưu trước."
+                    "Rủi ro ảnh hưởng dữ liệu phụ thuộc vào lỗi và thao tác sửa chữa; không thể cam kết dữ liệu luôn được giữ nguyên. "
+                    "Khách hàng nên sao lưu dữ liệu quan trọng trước khi giao thiết bị và xác nhận rủi ro với kỹ thuật viên."
                 ),
                 "type": "data_safety"
             },
@@ -634,10 +648,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_quick_repair",
                 "title": "Thời gian sửa chữa và xem trực tiếp",
                 "content": (
-                    "Thời gian sửa chữa và xem trực tiếp tại FixMate:\n"
-                    "- Thay thế linh kiện thông dụng (màn hình, pin, camera, chân sạc, ép kính, vệ sinh máy...): LẤY NGAY sau 30 - 60 phút.\n"
-                    "- Khách hàng được ngồi quan sát TRỰC TIẾP toàn bộ quá trình kỹ thuật viên thao tác.\n"
-                    "- Chỉ với các lỗi bo mạch phức tạp cần đo đạc vi mạch thì kỹ thuật viên mới nhận máy lại (1 - 2 ngày), có biên nhận ký tên lên toàn bộ linh kiện máy."
+                    "Thời gian hiển thị trong từng mục dịch vụ là thời gian dự kiến theo danh mục, không đảm bảo thời gian hoàn tất. "
+                    "Tình trạng thực tế, linh kiện và lịch tại chi nhánh cần được xác nhận riêng."
                 ),
                 "type": "quick_repair"
             },
@@ -645,10 +657,8 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_genuine_parts",
                 "title": "Cam kết linh kiện chính hãng",
                 "content": (
-                    "Cam kết linh kiện chính hãng tại FixMate:\n"
-                    "- 100% linh kiện là hàng chính hãng hoặc linh kiện cao cấp từ nhà sản xuất uy tín hàng đầu (Pisen, Deji, màn hình GX/OLED, linh kiện bóc máy chuẩn...).\n"
-                    "- Khách hàng được kiểm tra tem mác, niêm phong linh kiện mới trước khi thay thế.\n"
-                    "- Bảo hành 1-đổi-1 từ 6 đến 12 tháng nếu có bất kỳ lỗi nào từ nhà sản xuất."
+                    "Nguồn dữ liệu hiện tại chưa xác nhận xuất xứ linh kiện, quyền xem thao tác hoặc điều kiện bảo hành. "
+                    "Cần kiểm tra theo đúng linh kiện và model trước khi cam kết."
                 ),
                 "type": "genuine_parts"
             },
@@ -656,9 +666,7 @@ class DirectDatabaseKnowledgeEngine:
                 "id": "policy_parking",
                 "title": "Bãi giữ xe và tiện ích",
                 "content": (
-                    "Bãi giữ xe và tiện ích tại cửa hàng FixMate:\n"
-                    "- Chi nhánh 123 Nguyễn Trãi (Q.1, TP.HCM) và 456 Lê Duẩn (Q.Đống Đa, Hà Nội) đều có bãi giữ xe máy và bãi đỗ xe ô tô rộng rãi.\n"
-                    "- Miễn phí giữ xe 100%, có bảo vệ hỗ trợ trông coi và dắt xe chu đáo."
+                    "Nguồn dữ liệu hiện tại chưa xác nhận bãi giữ xe hoặc tiện ích tại từng chi nhánh."
                 ),
                 "type": "parking"
             },
@@ -712,6 +720,12 @@ class DirectDatabaseKnowledgeEngine:
 
         for file_path in sorted(file_paths, key=lambda p: p.name):
             try:
+                # Control rules belong in SYSTEM_PROMPT and deterministic guards;
+                # only customer-facing reference facts should enter the RAG index.
+                if file_path.name in NON_RAG_CONTROL_DOCS:
+                    logger.info(f"Skipping non-RAG control document: {file_path.name}")
+                    continue
+
                 raw_text = extract_text_from_file(file_path)
                 if not raw_text.strip():
                     continue
@@ -756,6 +770,26 @@ class DirectDatabaseKnowledgeEngine:
 
         logger.info(f"📚 Loaded {len(file_docs)} chunks from {len(file_paths)} document files in {KNOWLEDGE_DOCS_DIR}")
         return file_docs
+
+    def get_customer_service_docs(self) -> List[Dict]:
+        """Return only customer-facing service rows loaded from the structured services table."""
+        if not self._initialized:
+            self.initialize()
+        return [
+            {
+                "id": doc.get("id", ""),
+                "content": doc.get("content", ""),
+                "title": doc.get("title", ""),
+                "aliases": list(doc.get("aliases", [])),
+                "metadata": dict(doc.get("metadata", {})),
+            }
+            for doc in self.documents
+            if doc.get("metadata", {}).get("source") == "service"
+            and not _is_internal_test_service({
+                "service_name": doc.get("title", ""),
+                "service_category": doc.get("metadata", {}).get("category", ""),
+            })
+        ]
 
     def retrieve(self, query: str, n_results: int = 6) -> List[Dict]:
         """
@@ -1106,6 +1140,7 @@ class DirectDatabaseKnowledgeEngine:
                 "content": doc["content"],
                 "title": doc.get("title", ""),
                 "metadata": doc.get("metadata", {}),
+                "aliases": list(doc.get("aliases", [])),
                 "distance": max(0.01, round(1.0 / (1.0 + score), 4)),
                 "id": doc.get("id", ""),
                 "_score": round(score, 2)

@@ -9,7 +9,6 @@ Enables natural human-like conversation continuity:
 import re
 import unicodedata
 from typing import List, Dict, Optional, Tuple
-from .validator import is_newer_unlisted_device
 
 
 def normalize_vn(text: str) -> str:
@@ -42,8 +41,6 @@ IPHONE_PATTERNS = [
     (r'\b(?:iphone|ip)\s*x\b', 'iPhone X', 'phone'),
     (r'\b(?:iphone|ip)\s*8\s*plus\b', 'iPhone 8 Plus', 'phone'),
     (r'\b(?:iphone|ip)\s*7\s*plus\b', 'iPhone 7 Plus', 'phone'),
-    (r'\b(?:1[1-7])\s*(?:pro\s*max|promax|prm)\b', 'iPhone Pro Max', 'phone'),
-    (r'\b(?:1[1-7])\s*pro\b', 'iPhone Pro', 'phone'),
     (r'\b(?:iphone|ip)\b', 'iPhone', 'phone'),
 ]
 
@@ -145,9 +142,54 @@ def extract_device_model(text: str) -> Tuple[Optional[str], Optional[str]]:
             var_disp = ''
         return f"iPhone {gen}{var_disp}", 'phone'
 
+    # Keep Redmi Note generations distinct; otherwise a later bare "13 Pro" pattern
+    # can mistake "Redmi Note 13 Pro" for an iPhone.
+    redmi_note_m = re.search(
+        r'\b(?:xiaomi\s+)?redmi\s*note\s*(\d{1,2})(?:\s*(pro\s*\+?|plus|s))?(?:\s*(5g))?\b',
+        t_clean,
+    )
+    if redmi_note_m:
+        generation, variant, network = redmi_note_m.groups()
+        variant_clean = (variant or '').replace(' ', '').lower()
+        variant_display = {
+            'pro': ' Pro',
+            'pro+': ' Pro+',
+            'plus': ' Plus',
+            's': ' S',
+        }.get(variant_clean, '')
+        network_display = ' 5G' if network else ''
+        return f"Redmi Note {generation}{variant_display}{network_display}", 'phone'
+
+    # Parse Android models with an explicit manufacturer before the optional
+    # iPhone shorthand, so names such as "Oppo Reno 13 Pro" keep their brand.
+    oppo_reno_m = re.search(r'\boppo\s+reno\s*(\d{1,2})(?:\s*(pro\s*\+?|f|z))?\b', t_clean)
+    if oppo_reno_m:
+        generation, variant = oppo_reno_m.groups()
+        variant_clean = (variant or '').replace(' ', '').lower()
+        variant_display = {'pro': ' Pro', 'pro+': ' Pro+', 'f': ' F', 'z': ' Z'}.get(variant_clean, '')
+        return f"Oppo Reno {generation}{variant_display}", 'phone'
+
+    realme_m = re.search(r'\brealme\s*(\d{1,2})(?:\s*(pro\s*\+?|plus|x))?\b', t_clean)
+    if realme_m:
+        generation, variant = realme_m.groups()
+        variant_clean = (variant or '').replace(' ', '').lower()
+        variant_display = {'pro': ' Pro', 'pro+': ' Pro+', 'plus': ' Plus', 'x': ' X'}.get(variant_clean, '')
+        return f"Realme {generation}{variant_display}", 'phone'
+
+    xiaomi_m = re.search(r'\bxiaomi\s+(?:mi\s*)?(\d{1,2})(?:\s*(pro\s*\+?|ultra|t|lite))?\b', t_clean)
+    if xiaomi_m:
+        generation, variant = xiaomi_m.groups()
+        variant_clean = (variant or '').replace(' ', '').lower()
+        variant_display = {'pro': ' Pro', 'pro+': ' Pro+', 'ultra': ' Ultra', 't': 'T', 'lite': ' Lite'}.get(variant_clean, '')
+        return f"Xiaomi {generation}{variant_display}", 'phone'
+
     # Bare "16 pro max" / "17 pro max" without "iphone"
     ip_shorthand_m = re.search(r'\b(1[1-7])\s*(pro\s*max|promax|prm|pro|plus|mini|air)\b', t_clean)
-    if ip_shorthand_m and not any(lb in t_clean for lb in ['macbook', 'ipad', 'dell', 'asus', 'hp', 'lenovo', 'acer', 'msi', 'xiaomi', 'redmi']):
+    has_non_apple_brand = bool(re.search(
+        r'\b(?:macbook|ipad|dell|asus|hp|lenovo|acer|msi|samsung|galaxy|xiaomi|redmi|poco|oppo|vivo|realme|oneplus|motorola|moto|pixel|huawei|honor|tecno|infinix|sony|xperia|nokia)\b',
+        t_clean,
+    ))
+    if ip_shorthand_m and not has_non_apple_brand and not re.search(r'\b(?:windows|win|office|macos)\b', t_clean):
         gen = ip_shorthand_m.group(1)
         var = ip_shorthand_m.group(2).strip()
         var_disp = 'Pro Max' if var in ('prm', 'promax', 'pro max') else var.title()
@@ -175,6 +217,10 @@ def extract_device_model(text: str) -> Tuple[Optional[str], Optional[str]]:
 # ─── Issue Category Extraction ────────────────────────────────────────────────
 
 ISSUE_CATEGORIES = {
+    'screen_protector': [
+        'cuong luc', 'mieng dan man hinh', 'mieng dan cuong luc',
+        'dan kinh man hinh', 'kinh bao ve man hinh'
+    ],
     'battery': [
         'thay pin', 'pin', 'chai pin', 'phu pin', 'phong pin', 'tut pin',
         'nong may', 'sut pin', 'bao tri pin', 'pin ao', 'nhanh het pin',
@@ -557,8 +603,8 @@ def _has_catalog_match_for_device(dev_name: str, context_docs: List[Dict]) -> bo
     return False
 
 
-def _format_newer_device_reply(dev_name: str, issue: str) -> str:
-    """Honest, helpful reply when customer asks about a real newer device not yet in static catalog prices."""
+def _format_unlisted_device_reply(dev_name: str, issue: str) -> str:
+    """Avoid applying another model's price when the exact model is missing from the catalog."""
     issue_labels = {
         'battery': 'thay pin',
         'screen_display': 'thay màn hình',
@@ -570,18 +616,32 @@ def _format_newer_device_reply(dev_name: str, issue: str) -> str:
         'cleaning_thermal': 'vệ sinh / kiểm tra nhiệt',
     }
     need_str = issue_labels.get(issue, '')
-    subject = f"nhu cầu **{need_str}** cho dòng **{dev_name}**" if need_str else f"dòng **{dev_name}**"
+    support_subject = f"**{need_str}** cho dòng **{dev_name}**" if need_str else f"dòng **{dev_name}**"
 
-    return (
-        f"Dạ với {subject}, **FixMate có tiếp nhận kiểm tra và hỗ trợ kỹ thuật bình thường** ạ! 📱✨\n\n"
-        f"• **Thông tin bảng giá:** Vì **{dev_name}** là dòng máy đời mới, chi phí linh kiện chính hãng thay thế biến động theo từng thời điểm nhập nên hệ thống **chưa niêm yết giá cố định sẵn trên web** _(bảng giá tham khảo sẵn hiện niêm yết đến iPhone 15 Series / Galaxy S24 Series)_.\n"
-        f"• **Quy trình minh bạch 100%:** Kỹ thuật viên sẽ kiểm tra trực tiếp tình trạng máy **HOÀN TOÀN MIỄN PHÍ** và báo giá linh kiện chuẩn xác trước khi tiến hành (chỉ làm khi anh/chị đồng ý giá, không sửa không mất phí nào ạ).\n\n"
-        + (
-            "Anh/chị có muốn em hỗ trợ đặt lịch hẹn kiểm tra trước để kỹ thuật viên tra kho linh kiện và đón tiếp ưu tiên cho mình không ạ? 😊"
-            if need_str else
-            f"Hiện tại máy **{dev_name}** của mình đang gặp tình trạng gì (vỡ kính, sọc màn, pin yếu, sạc không vào...) hay anh/chị muốn em hỗ trợ đặt lịch kiểm tra miễn phí ạ? 😊"
-        )
+    screen_question = (
+        "Màn hình hiện còn hiển thị và cảm ứng bình thường không, hay đã có sọc/đốm đen/mất hiển thị ạ?"
+        if issue in ('screen_display', 'screen_glass') else ''
     )
+    followup = (
+        f"{screen_question} Anh/chị mô tả thêm giúp em để tư vấn đúng hướng ạ?"
+        if screen_question else
+        "Anh/chị muốn em đối chiếu thêm model cụ thể nào ạ?"
+    )
+    return (
+        f"Dạ em chưa tìm thấy mục dịch vụ và giá khớp chính xác cho {support_subject} trong danh mục đang tra cứu.\n"
+        f"Em chưa thể xác nhận cửa hàng có nhận hạng mục này hay áp giá nào cho **{dev_name}**; mình cần nhân viên kiểm tra lại trước khi đặt lịch ạ.\n\n"
+        f"{followup}"
+    )
+
+
+def _requires_exact_catalog_price(dev_name: str) -> bool:
+    """Require model-specific matches for Android prices rather than a family-wide row."""
+    normalized = normalize_vn(dev_name or '')
+    has_android_model = bool(re.search(
+        r'\b(?:redmi\s+note\s+\d+|xiaomi\s+\d+|oppo\s+reno\s+\d+|realme\s+\d+)\b',
+        normalized,
+    ))
+    return has_android_model
 
 
 def _is_laptop_or_pc(device_name: str, category: Optional[str]) -> bool:
@@ -616,208 +676,31 @@ class MultiTurnResolver:
         cur_issue = extract_issue_category(message)
         followup = is_followup_question(message)
 
+        # Prices, service availability, warranty and timing are resolved against
+        # the live catalog in LLMService. Never let these legacy canned branches answer them.
+        if followup in ('price', 'repairable', 'warranty', 'duration'):
+            return None
+        if cur_issue and not (
+            last_q == 'ASK_SCREEN_CONDITION'
+            and classify_screen_condition_answer(message)
+        ):
+            return None
+
         # Handle economic dilemmas, retail/trade-in questions, or hardware upgrades BEFORE device routing
         pre_reply = cls._resolve_pre_device_intent(msg_norm, cur_dev or context.device_model)
         if pre_reply:
             return pre_reply
 
-        # ─── CASE 1: Device Model Identified (or active device + new issue) ───
-        # Customer provided device model in current turn, OR already named a device earlier and now describes a symptom
-        has_active_dev_with_issue = bool(
-            context.device_model
-            and cur_issue
-            and last_q != 'ASK_SCREEN_CONDITION'
-            and followup not in ('warranty', 'duration')
+        # A device name alone does not establish that FixMate offers a matching service.
+        screen_condition_reply = (
+            last_q == 'ASK_SCREEN_CONDITION'
+            and bool(classify_screen_condition_answer(message))
         )
-        if cur_dev or has_active_dev_with_issue:
-            dev_name = cur_dev or context.device_model
-            dev_cat = cur_cat or context.device_category
-            issue = cur_issue or context.issue_category or 'general'
-
-            # Guard: Real newer models (e.g. iPhone 16/17, Galaxy S25/S26) without dedicated catalog price entries
-            # Avoid silently quoting older iPhone 14/15 prices as if they belong to the newer device!
-            if is_newer_unlisted_device(dev_name) and not _has_catalog_match_for_device(dev_name, context_docs):
-                return _format_newer_device_reply(dev_name, issue)
-
-            # 1.1 Issue: Battery
-            if issue == 'battery':
-                if dev_cat == 'laptop':
-                    if 'dell' in dev_name.lower():
-                        price_quote = "Thay pin Laptop Dell XPS / Latitude zin: **1,200,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 45 phút)"
-                    elif 'macbook' in dev_name.lower():
-                        price_quote = "Thay pin MacBook Air / Pro chính hãng: **1,850,000đ** (bảo hành 12 tháng 1-đổi-1, thay 60 phút)"
-                    else:
-                        price_quote = f"Thay pin Laptop {dev_name} chính hãng: từ **950,000đ - 1,850,000đ** (bảo hành 6 - 12 tháng)"
-                elif dev_cat == 'tablet':
-                    price_quote = f"Thay pin {dev_name} chính hãng: từ **650,000đ - 1,250,000đ** tùy đời máy (bảo hành 12 tháng 1-đổi-1, kiểm tra miễn phí)"
-                else:
-                    price_quote = f"Báo giá thay pin {dev_name}: Chỉ từ **450,000đ - 650,000đ** (đã bao gồm trọn gói công tháo lắp và kiểm tra máy miễn phí, pin Pisen/Deji tiêu chuẩn Apple & Samsung)"
-
-                return (
-                    f"Dạ đối với dòng **{dev_name}**, bên em luôn có sẵn pin chính hãng dung lượng chuẩn và pin dung lượng cao ạ! 🔋✨\n\n"
-                    f"• **Chi phí:** {price_quote}.\n"
-                    f"• **Thời gian thay thế:** Chỉ mất **20 - 45 phút**, anh/chị được ngồi quan sát trực tiếp kỹ thuật viên thao tác và **lấy ngay** tại chỗ (lấy máy ngay trong ngày).\n"
-                    f"• **Chính sách bảo hành:** Bảo hành điện tử **12 tháng 1-đổi-1 mới ngay** nếu pin phát sinh bất kỳ lỗi nào từ nhà sản xuất.\n\n"
-                    f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để khi ghé cửa hàng được kỹ thuật viên chuẩn bị sẵn pin và ưu tiên thay ngay không ạ? 😊"
-                )
-
-            # 1.2 Issue: Screen Display / Cracked Screen
-            elif issue == 'screen_display':
-                if dev_cat == 'laptop':
-                    screen_quote = "Thay màn hình Laptop 15.6 inch FHD 144Hz chính hãng: **2,200,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 60 - 90 phút)"
-                elif 's24' in dev_name.lower():
-                    screen_quote = "Thay màn hình Samsung Galaxy S24 Ultra chính hãng: **4,500,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 60 phút)"
-                elif '13 pro' in dev_name.lower():
-                    screen_quote = "Thay màn hình iPhone 13 Pro chính hãng: **2,800,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 60 phút)"
-                elif '14 pro' in dev_name.lower():
-                    screen_quote = "Thay màn hình iPhone 14 Pro OLED: **3,500,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 60 phút)"
-                elif '15 pro max' in dev_name.lower():
-                    screen_quote = "Thay màn hình iPhone 15 Pro Max chính hãng: **4,800,000đ** (bảo hành 6 - 12 tháng, thay lấy ngay 60 phút)"
-                else:
-                    screen_quote = f"Thay màn hình {dev_name} chính hãng: từ **1,850,000đ - 3,500,000đ** tùy dòng máy và loại màn OLED / Zin bóc máy"
-
-                glass_tip = "" if dev_cat == 'laptop' else (
-                    "\n💡 _Lưu ý nhỏ:_ Nếu màn hình vẫn hiển thị đẹp và cảm ứng bình thường (chỉ nứt lớp kính ngoài) thì mình **chỉ cần ép kính** từ **450,000đ - 850,000đ** thôi, tiết kiệm đến 70% đó ạ!\n"
-                )
-                return (
-                    f"Dạ đối với dòng **{dev_name}**, bên em có sẵn cụm màn hình chính hãng và màn OLED cao cấp với độ hiển thị sắc nét 100% ạ! 📱✨\n\n"
-                    f"• **Báo giá màn hình {dev_name}:** {screen_quote}.\n"
-                    f"• **Thời gian thay:** Kỹ thuật viên thay trực tiếp lấy ngay trong **45 - 60 phút**, anh/chị được quan sát toàn bộ quá trình.\n"
-                    f"• **Chính sách bảo hành:** Từ **6 đến 12 tháng**, bao test và đổi mới nếu phát sinh lỗi cảm ứng/hiển thị.\n"
-                    f"• **Đặc biệt:** Kiểm tra máy và vệ sinh máy hoàn toàn **MIỄN PHÍ 100%**.\n"
-                    f"{glass_tip}\n"
-                    f"Anh/chị hiện thấy màn hình có bị sọc/đốm đen không, hay muốn em hỗ trợ đặt lịch hẹn kiểm tra trước không ạ? 😊"
-                )
-
-            # 1.3 Issue: Screen Glass (Ép kính)
-            elif issue == 'screen_glass':
-                return (
-                    f"Dạ tuyệt vời ạ! Đối với dòng **{dev_name}**, bên em áp dụng công nghệ ép kính hút chân không tự động hiện đại nhất hiện nay: ✨\n\n"
-                    f"• **Chi phí ép kính {dev_name}:** Chỉ từ **850,000đ** (tiết kiệm đến 70% so với việc phải thay cả cụm màn hình đắt đỏ)!\n"
-                    f"• **Ưu điểm vượt trội:** Giữ nguyên được màn hình và cảm ứng zin gốc của máy.\n"
-                    f"• **Thời gian xử lý:** Từ **60 - 90 phút** lấy ngay trong ngày.\n"
-                    f"• **Bảo hành:** Bảo hành keo bọt và bụi màn hình 12 tháng.\n\n"
-                    f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn để cửa hàng tiếp nhận máy làm ngay không ạ?"
-                )
-
-            # 1.4 Issue: Cleaning / Thermal / Lag (branched between Laptop/PC vs Smartphone/Tablet)
-            elif issue == 'cleaning_thermal':
-                if _is_laptop_or_pc(dev_name, dev_cat):
-                    if 'pc' in dev_name.lower() or dev_name == 'PC Gaming':
-                        clean_quote = "Gói vệ sinh chuyên sâu PC Gaming + tra keo tản nhiệt gốm cao cấp: **350,000đ** (thời gian 45 - 60 phút)"
-                    else:
-                        clean_quote = f"Gói vệ sinh chuyên sâu {dev_name} + tra keo Arctic MX-4: **150,000đ - 250,000đ** (thời gian 30 - 45 phút lấy liền)"
-
-                    return (
-                        f"Dạ đối với dòng **{dev_name}** dùng lâu bị nóng, quạt kêu to hoặc chạy chậm đơ lag, nguyên nhân chính là do bụi bẩn bám kín khe tản nhiệt và keo tản nhiệt CPU/GPU đã bị khô cứng ạ! 🛠️\n\n"
-                        f"• **Chi phí:** {clean_quote}.\n"
-                        f"• **Thời gian thực hiện:** Chỉ **30 - 45 phút**, anh/chị ngồi xem trực tiếp kỹ thuật viên mở máy và vệ sinh.\n"
-                        f"• **Tối ưu hệ thống:** Kỹ thuật viên hỗ trợ dọn rác phần mềm và kiểm tra sức khỏe ổ cứng SSD/RAM hoàn toàn **MIỄN PHÍ**.\n\n"
-                        f"Anh/chị dự kiến khi nào mang máy ghé qua để em báo kỹ thuật viên chuẩn bị bàn kỹ thuật hỗ trợ mình nhé ạ! 😊"
-                    )
-
-                ask_model = (
-                    f"Mình đang dùng cụ thể dòng **{dev_name}** nào và tình trạng đơ lag xuất hiện sau khi rơi/cập nhật hay dùng lâu bị nóng nhanh ạ?"
-                    if dev_name in ('iPhone', 'Samsung Galaxy', 'Xiaomi / Redmi', 'Oppo', 'Vivo', 'Realme')
-                    else f"Tình trạng đơ/lag trên **{dev_name}** xảy ra liên tục hay kèm nóng máy, tụt pin nhanh vậy ạ để em tư vấn đúng nhất cho mình?"
-                )
-                return (
-                    f"Dạ tình trạng **{dev_name}** bị đơ, giật lag hoặc phản hồi chậm thường xuất phát từ một trong các nguyên nhân sau ạ: 📱\n\n"
-                    f"• **Phần mềm / bộ nhớ đầy:** Quá nhiều app chạy ngầm, bộ nhớ máy gần đầy hoặc xung đột hệ điều hành iOS/Android.\n"
-                    f"• **Pin đã chai yếu:** Pin xuống cấp khiến hệ thống tự giảm hiệu năng để tránh sập nguồn.\n"
-                    f"• **Lỗi cảm ứng hoặc phần cứng:** Nếu kèm liệt vuốt/nóng bất thường có thể liên quan đến màn hình hoặc IC trên main.\n\n"
-                    f"💡 Tại FixMate, kỹ thuật viên sẽ **kiểm tra máy, đo độ chai pin và hỗ trợ tối ưu phần mềm MIỄN PHÍ 100%** (trường hợp pin chai cần thay mới chỉ từ **450,000đ**, lấy ngay 20 - 30 phút).\n\n"
-                    f"{ask_model} 😊"
-                )
-
-            # 1.5 Issue: Keyboard
-            elif issue == 'keyboard':
-                return (
-                    f"Dạ đối với dòng **{dev_name}**, bên em có sẵn bàn phím thay thế chính hãng với độ nảy êm ái và hành trình phím chuẩn 100% ạ! ⌨️✨\n\n"
-                    f"• **Chi phí thay bàn phím {dev_name}:** Chỉ từ **750,000đ** (đã bao gồm trọn gói công tháo lắp).\n"
-                    f"• **Thời gian thay thế:** Từ **45 - 60 phút**, lấy ngay trong ngày.\n"
-                    f"• **Bảo hành:** Bảo hành 12 tháng 1-đổi-1 nếu kẹt hay liệt phím.\n\n"
-                    f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để kỹ thuật viên chuẩn bị sẵn linh kiện tiếp nhận máy ngay không ạ? 😊"
-                )
-
-            # 1.6 Issue: Camera
-            elif issue == 'camera':
-                return (
-                    f"Dạ đối với dòng **{dev_name}** bị lỗi camera (mờ, rung, đen hình hay không lấy nét được), bên em có sẵn cụm camera zin chính hãng ạ! 📸✨\n\n"
-                    f"• **Chi phí thay cụm Camera {dev_name}:** Chỉ từ **1,600,000đ** (đã bao gồm công tháo lắp).\n"
-                    f"• **Thời gian thực hiện:** Khoảng **45 phút**, lấy ngay trong ngày.\n"
-                    f"• **Bảo hành:** Bảo hành 6 - 12 tháng chu đáo.\n\n"
-                    f"Anh/chị có muốn em đặt lịch hẹn trước cho mình không ạ?"
-                )
-
-            # 1.6b Issue: FaceID
-            elif issue == 'faceid':
-                return (
-                    f"Dạ đối với dòng **{dev_name}** bị lỗi FaceID (báo sự cố TrueDepth, di chuyển lên xuống không nhận diện), kỹ thuật viên bên em xử lý khôi phục giữ nguyên linh kiện gốc ạ! 👁️✨\n\n"
-                    f"• **Chi phí sửa FaceID {dev_name}:** Chỉ từ **850,000đ** (tiết kiệm hơn rất nhiều so với thay cụm camera/màn hình mới).\n"
-                    f"• **Thời gian xử lý:** Từ **60 - 90 phút**, lấy ngay trong ngày.\n"
-                    f"• **Bảo hành:** Bảo hành 6 tháng 1-đổi-1.\n\n"
-                    f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để kỹ thuật viên chuẩn bị máy đo vi mạch đón tiếp mình chu đáo không ạ? 😊"
-                )
-
-            # 1.7 Issue: Charging
-            elif issue == 'charging':
-                return (
-                    f"Dạ đối với lỗi sạc chập chờn hoặc không vào điện trên dòng **{dev_name}**, nguyên nhân thường do cụm chân sạc bị oxy hóa hoặc lỏng chân cáp ạ! 🔌✨\n\n"
-                    f"• **Chi phí thay cụm chân sạc:** Chỉ từ **350,000đ** trọn gói.\n"
-                    f"• **Thời gian xử lý:** Chỉ **30 - 45 phút**, anh/chị ngồi quan sát trực tiếp và lấy máy ngay.\n"
-                    f"• **Bảo hành:** Bảo hành 6 tháng chu đáo.\n\n"
-                    f"Anh/chị mang máy qua chi nhánh FixMate để kỹ thuật viên kiểm tra chân sạc miễn phí cho mình nhé ạ!"
-                )
-
-            # 1.8 Issue: No Power / Motherboard
-            elif issue == 'no_power':
-                return (
-                    f"Dạ đối với dòng **{dev_name}** bị mất nguồn hoặc sập nguồn bật không lên, chi phí xử lý chập nguồn IC PMIC tại FixMate là từ **950,000đ** (bảo hành 3 - 6 tháng) ạ!\n\n"
-                    f"• Kỹ thuật viên sẽ dùng đồng hồ cấp dòng chuyên dụng để đo vi mạch và xác định chính xác nguyên nhân lỗi (do kiệt pin, chân sạc hay chập IC nguồn).\n"
-                    f"• Kiểm tra máy và tư vấn phương án khắc phục là **HOÀN TOÀN MIỄN PHÍ 100%** — anh/chị đồng ý giá mới tiến hành sửa, không sửa không mất phí nào ạ!\n\n"
-                    f"Anh/chị đang ở gần chi nhánh Quận 1 (TP.HCM) hay Đống Đa (Hà Nội) hơn ạ?"
-                )
-
-            # 1.9 General Device Mention with matching services in context_docs
-            service_docs = [
-                d for d in context_docs
-                if d.get("metadata", {}).get("source") in ("service", "spare_part")
-            ]
-            if service_docs:
-                lines = [f"Dạ với dòng **{dev_name}**, em xin gửi thông tin dịch vụ và linh kiện có sẵn tại hệ thống bên em ạ:\n"]
-                for s in service_docs[:3]:
-                    meta = s.get("metadata", {})
-                    title = s.get("title", "")
-                    content = s.get("content", "")
-                    price = meta.get("price", "0")
-                    try:
-                        price_num = int(float(price))
-                        price_str = f"{price_num:,}đ" if price_num > 0 else "Liên hệ kiểm tra"
-                    except Exception:
-                        price_str = "Liên hệ kiểm tra"
-                    svc_name = title or (content.splitlines()[0] if content else "Dịch vụ")
-                    lines.append(f"• **{svc_name}**: **{price_str}**")
-
-                lines.append("\n💡 **Cam kết tại FixMate:**")
-                lines.append("- Giá trọn gói công tháo lắp, kiểm tra máy MIỄN PHÍ 100%.")
-                lines.append("- Xem trực tiếp kỹ thuật viên thao tác, lấy ngay sau 30 - 60 phút.")
-                lines.append("- Bảo hành linh kiện chính hãng chu đáo từ 6 đến 12 tháng.\n")
-                lines.append("Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để nhận ưu đãi giảm 10% công sửa không ạ?")
-                return "\n".join(lines)
-
-            # Default device reply (distinguish generic brand name from exact model)
-            if dev_name in ('iPhone', 'Samsung Galaxy', 'Xiaomi / Redmi', 'Oppo', 'Vivo', 'Realme'):
-                return (
-                    f"Dạ bên em nhận kiểm tra và sửa chữa hầu hết các dòng **{dev_name}** ạ! 📱✨\n\n"
-                    f"Để em báo giá linh kiện chuẩn và chính xác nhất, anh/chị cho em biết **đời máy cụ thể** _(ví dụ: iPhone 13 Pro, Samsung S23...)_ và **tình trạng máy đang gặp phải** nhé ạ! *(Kiểm tra máy tại FixMate hoàn toàn MIỄN PHÍ 100% ạ)* 😊"
-                )
+        if cur_dev and not screen_condition_reply:
             return (
-                f"Dạ em đã ghi nhận thông tin dòng máy **{dev_name}** của mình rồi ạ! 📱✨\n\n"
-                f"Tại FixMate, bên em có sẵn đầy đủ linh kiện chính hãng cho dòng {dev_name} và kiểm tra máy hoàn toàn **MIỄN PHÍ 100%**.\n"
-                f"Hiện tại máy của mình đang cần hỗ trợ dịch vụ nào (thay màn hình, thay pin, vệ sinh máy hay sửa chữa phần cứng) để em báo giá chi tiết cho mình nhé ạ!"
+                f"Dạ em đã ghi nhận model **{cur_dev}** ạ. Anh/chị mô tả giúp em bộ phận đang gặp vấn đề "
+                "để em đối chiếu đúng dịch vụ đã niêm yết nhé."
             )
-
         # ─── CASE 1B: Context has device, user replies with ambiguous breakage ('bị vỡ', 'vỡ rồi') ─
         if context.device_model and not cur_issue and any(
             k in msg_norm for k in ['bi vo', 'vo roi', 'bi nut', 'nut roi', 'rot be', 'roi vo']
@@ -825,7 +708,7 @@ class MultiTurnResolver:
             return (
                 f"Dạ chia buồn cùng anh/chị ạ! 🥺 Với chiếc **{context.device_model}** bị vỡ/nứt đó, anh/chị cho em hỏi nhanh:\n"
                 f"• Màn hình hiện tại **vẫn hiển thị rõ và cảm ứng bình thường** (chỉ rạn nứt lớp kính ngoài), hay đã **bị sọc, đốm mực hoặc đơ/tối đen** rồi ạ?\n\n"
-                f"💡 Nếu vẫn hiển thị & vuốt bình thường thì chỉ cần **ép kính** tiết kiệm đến **70%** chi phí so với thay cả cụm màn đó ạ!"
+                "Thông tin này giúp kỹ thuật viên phân biệt kính ngoài với cụm màn hình; em chưa kết luận phương án hay giá trước khi kiểm tra ạ."
             )
 
         # ─── CASE 2: Bot asked Screen Condition (`ASK_SCREEN_CONDITION`) ─────────
@@ -840,131 +723,47 @@ class MultiTurnResolver:
 
                 if screen_cond == 'glass_ok':
                     return (
-                        f"Dạ tuyệt vời ạ! Như vậy máy{dev_str} của anh/chị **CHỈ CẦN ÉP KÍNH** (thay mặt kính ngoài) thôi chứ KHÔNG CẦN phải thay cả cụm màn hình đâu ạ! 🎉✨\n\n"
-                        f"• **Tiết kiệm vượt trội:** Chi phí ép kính tiết kiệm đến **70% - 80%** so với thay màn hình (chỉ từ 450,000đ - 850,000đ tùy dòng máy).\n"
-                        f"• **Giữ trọn màn zin:** Giữ nguyên được tấm nền hiển thị và cảm ứng ZIN nguyên bản của máy.\n"
-                        f"• **Công nghệ hiện đại:** Sử dụng máy ép chân không tiêu chuẩn phòng sạch, lấy ngay sau **60 - 90 phút**.\n"
-                        f"• **Bảo hành:** Bảo hành 12 tháng keo bọt và bám bụi màn hình.\n\n"
-                        + (f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để khi ghé cửa hàng được kỹ thuật viên ưu tiên ép kính lấy ngay không ạ? 😊"
-                           if context.device_model else
-                           "Anh/chị đang dùng model máy nào (ví dụ iPhone 11, iPhone 13, Samsung S22...) để em báo giá ép kính trọn gói chính xác nhất cho mình nhé ạ?")
+                        f"Dạ mô tả này có thể phù hợp với lỗi kính ngoài, nhưng chưa đủ để kết luận chỉ cần ép kính ạ.\n\n"
+                        f"Anh/chị cho em xin model máy; kỹ thuật viên cần kiểm tra thực tế để xác định phương án và đối chiếu dịch vụ đang niêm yết."
                     )
                 elif screen_cond == 'display_broken':
                     return (
-                        f"Dạ chia buồn cùng anh/chị, hiện tượng màn hình xuất hiện sọc ngang/dọc, đốm đen chảy mực hoặc đơ liệt cảm ứng là do phôi hiển thị bên trong đã bị tổn thương rồi ạ. 🥺\n\n"
-                        f"Trường hợp này giải pháp an toàn và triệt để nhất là **thay nguyên cụm màn hình mới** ạ:\n"
-                        f"• Tại FixMate, bên em cam kết 100% màn hình chính hãng hoặc màn OLED chuẩn chất lượng cao.\n"
-                        f"• Anh/chị được ngồi quan sát **TRỰC TIẾP** kỹ thuật viên thay thế, lấy máy ngay sau **45 - 60 phút**.\n"
-                        f"• Bảo hành điện tử từ **6 đến 12 tháng** (1-đổi-1 mới ngay nếu lỗi).\n\n"
-                        + (f"Đối với {context.device_model}, anh/chị có muốn em hỗ trợ đặt lịch hẹn để chuẩn bị sẵn màn hình đón tiếp mình chu đáo không ạ?"
-                           if context.device_model else
-                           "Anh/chị đang dùng model máy nào để em kiểm tra kho và báo giá màn hình chính hãng tốt nhất cho mình nhé ạ!")
+                        f"Dạ sọc/đốm đen/mất hiển thị hoặc lỗi cảm ứng có thể liên quan đến cụm màn hình, nhưng cần kiểm tra máy mới xác định được ạ.\n\n"
+                        f"Anh/chị cho em xin model máy để em đối chiếu danh mục; phương án và giá cuối cùng cần kỹ thuật viên xác nhận."
                     )
 
         # ─── CASE 3: Bot asked Location (`ASK_LOCATION`) ─────────────────────────
         # User replied with location / city / district
         loc = classify_location_answer(message)
         if loc:
-            if loc == 'hcm':
-                return (
-                    "Dạ nếu anh/chị ở khu vực TP.HCM, chi nhánh thuận tiện nhất là tại:\n\n"
-                    "📍 **FixMate Bến Thành — Quận 1:**\n"
-                    "- **Địa chỉ:** 123 Nguyễn Trãi, Phường Bến Thành, Quận 1, TP.HCM\n"
-                    "- **Giờ mở cửa:** 08:00 - 21:00 (mở cửa xuyên suốt tất cả các ngày trong tuần, kể cả Thứ 7, Chủ Nhật và ngày Lễ)\n"
-                    "- **Bãi đỗ xe:** Có chỗ đỗ xe máy và xe ô tô rộng rãi, nhân viên bảo vệ dắt xe MIỄN PHÍ 🚗🛵\n"
-                    "- **Hotline:** 1800-6868\n\n"
-                    "Anh/chị dự kiến hôm nay hay ngày mai ghé để em báo kỹ thuật viên chuẩn bị đón tiếp mình chu đáo nhé ạ! 😊"
-                )
-            elif loc == 'hn':
-                return (
-                    "Dạ nếu anh/chị ở khu vực Hà Nội, chi nhánh thuận tiện nhất là tại:\n\n"
-                    "📍 **FixMate Đống Đa — Hà Nội:**\n"
-                    "- **Địa chỉ:** 456 Lê Duẩn, Phường Phương Liên, Quận Đống Đa, Hà Nội\n"
-                    "- **Giờ mở cửa:** 08:00 - 21:00 (làm việc tất cả các ngày, kể cả Thứ 7, Chủ Nhật và Lễ Tết)\n"
-                    "- **Bãi đỗ xe:** Có chỗ đỗ ô tô và xe máy rộng rãi, bảo vệ trông coi miễn phí 🚗🛵\n"
-                    "- **Hotline:** 1800-6868\n\n"
-                    "Anh/chị dự kiến tầm mấy giờ ghé cửa hàng được để em xếp bàn kỹ thuật ưu tiên cho mình nhé ạ! 😊"
-                )
-            elif loc == 'province':
-                return (
-                    "Dạ nếu anh/chị đang ở các tỉnh khác ngoài Hà Nội và TP.HCM, mình hoàn toàn có thể gửi máy qua đường bưu điện (Viettel Post, VNPost, GHTK...) về chi nhánh bên em ạ! 📦✨\n\n"
-                    "**Quy trình tiếp nhận máy từ xa an tâm tuyệt đối:**\n"
-                    "1. Khi bưu kiện đến, nhân viên sẽ quay video khui hộp kiểm tra tình trạng ngoại quan máy.\n"
-                    "2. Kỹ thuật viên kiểm tra máy toàn diện và gọi điện báo lỗi kèm chi phí chính xác trước.\n"
-                    "3. Anh/chị đồng ý bên em mới tiến hành sửa. Sau khi sửa xong và test kỹ, bên em đóng gói bảo hiểm gửi trả máy về tận nhà cho mình ạ!\n\n"
-                    "Anh/chị cần em hướng dẫn thông tin gửi máy đến chi nhánh nào ạ?"
-                )
+            # Branch addresses, hours and shipping support come from verified settings,
+            # never from these old hard-coded location replies.
+            return None
 
-        # ─── CASE 4: User asked follow-up Price / Duration / Warranty / Repairable ───
-        if followup and (context.device_model or context.issue_category):
-            dev_name = context.device_model or "thiết bị của mình"
-            issue = context.issue_category or "dịch vụ"
-
-            if followup == 'price':
-                if context.device_model and is_newer_unlisted_device(context.device_model) and not _has_catalog_match_for_device(context.device_model, context_docs):
-                    return _format_newer_device_reply(context.device_model, issue)
-                if issue == 'battery':
-                    return (
-                        f"Dạ chi phí thay pin cho dòng **{dev_name}** trọn gói chỉ từ **450,000đ - 650,000đ** (đã bao gồm công tháo lắp và kiểm tra máy miễn phí, không phát sinh chi phí nào khác) ạ! 🔋\n\n"
-                        f"Bên em dùng pin chính hãng bảo hành 12 tháng 1-đổi-1. Anh/chị có muốn em đặt lịch hẹn trước cho mình không ạ?"
-                    )
-                elif issue in ('cleaning_thermal', 'software'):
-                    if _is_laptop_or_pc(dev_name, context.device_category):
-                        return (
-                            f"Dạ gói vệ sinh máy toàn diện + tra keo tản nhiệt cao cấp cho **{dev_name}** chỉ từ **150,000đ - 250,000đ** trọn gói ạ! ❄️\n\n"
-                            f"Thời gian làm trực tiếp chỉ 30 - 45 phút lấy liền tại chỗ. Anh/chị ghé giờ nào được ạ?"
-                        )
-                    return (
-                        f"Dạ kiểm tra máy, test độ chai pin và tối ưu phần mềm cho **{dev_name}** tại FixMate là **MIỄN PHÍ 100%** ạ! 😊\n\n"
-                        f"Nếu kiểm tra ra pin chai cần thay mới để máy mượt lại thì chi phí chỉ từ **450,000đ - 650,000đ** (lấy ngay 30 phút); còn lỗi phần mềm nhẹ thường chỉ **100,000đ - 200,000đ** (chỉ làm khi anh/chị đồng ý giá). Anh/chị có muốn ghé kiểm tra miễn phí không ạ?"
-                    )
-                elif issue == 'screen_glass':
-                    return (
-                        f"Dạ chi phí ép mặt kính ngoài cho dòng **{dev_name}** chỉ từ **850,000đ** thôi ạ (tiết kiệm đến 70% so với thay cụm màn hình)! ✨\n\n"
-                        f"Bảo hành 12 tháng keo bọt. Anh/chị có muốn em giữ lịch hẹn làm ngay cho mình không ạ?"
-                    )
-                elif issue == 'screen_display':
-                    screen_range = "**2,200,000đ**" if _is_laptop_or_pc(dev_name, context.device_category) else "**1,850,000đ - 3,500,000đ** tùy đời máy và loại màn OLED / zin"
-                    return (
-                        f"Dạ giá thay màn hình chính hãng cho **{dev_name}** khoảng {screen_range} (bảo hành 6 - 12 tháng) ạ! 📱\n\n"
-                        f"Anh/chị ghé chi nhánh để kỹ thuật viên kiểm tra máy miễn phí và tư vấn phương án tiết kiệm nhất cho mình nhé!"
-                    )
-                else:
-                    return (
-                        f"Dạ chi phí sửa chữa cho **{dev_name}** còn tùy thuộc vào bộ phận cần xử lý ạ _(ví dụ: thay pin từ 450k, ép kính từ 450k-850k, thay chân sạc từ 350k, kiểm tra lỗi tổng quát **MIỄN PHÍ 100%**)_.\n\n"
-                        f"Anh/chị đang muốn em báo giá cụ thể cho bộ phận hay lỗi nào trên **{dev_name}** ạ? 😊"
-                    )
-
-            elif followup == 'repairable':
-                issue_note = f" (lỗi **{context.issue_category}**)" if context.issue_category else ""
-                return (
-                    f"Dạ hoàn toàn **kiểm tra và sửa được bình thường** ạ! Với dòng **{dev_name}**{issue_note}, kỹ thuật viên FixMate sẽ kiểm tra trực tiếp tình trạng máy **MIỄN PHÍ 100%** rồi báo phương án và giá chính xác trước — anh/chị đồng ý mới làm, không sửa không mất phí nào ạ! 😊\n\n"
-                    + ("Anh/chị có muốn đặt lịch ghé cửa hàng kiểm tra ngay không ạ?" if context.issue_category else f"Hiện tại chiếc **{dev_name}** của mình đang bị tình trạng cụ thể như thế nào ạ?")
-                )
-
-            elif followup == 'duration':
-                return (
-                    f"Dạ đối với dịch vụ này trên dòng **{dev_name}**, thời gian xử lý chỉ mất từ **30 đến 60 phút** thôi ạ! ⏱️\n\n"
-                    f"Anh/chị được ngồi quan sát TRỰC TIẾP toàn bộ quá trình kỹ thuật viên thao tác và **LẤY MÁY NGAY** trong ngày, hoàn toàn không phải để máy lại qua đêm đâu ạ!\n\n"
-                    f"Anh/chị có muốn em hỗ trợ đặt lịch hẹn trước để khi ghé cửa hàng được làm ngay không ạ?"
-                )
-
-            elif followup == 'warranty':
-                return (
-                    f"Dạ chính sách bảo hành tại FixMate cho dịch vụ này rất chu đáo ạ:\n\n"
-                    f"- Thay pin: Bảo hành **12 tháng 1-đổi-1 mới ngay** nếu chai pin hay sụt nguồn.\n"
-                    f"- Thay màn hình / ép kính: Bảo hành từ **6 đến 12 tháng**.\n"
-                    f"- Toàn bộ là bảo hành điện tử tiện lợi, tra cứu trực tiếp theo Số điện thoại của anh/chị.\n\n"
-                    f"Anh/chị hoàn toàn yên tâm khi sửa chữa tại FixMate nhé ạ! 😊"
-                )
-
+        # Price, duration, warranty and serviceability followups are answered by
+        # LLMService using the live service catalog before this resolver is called.
         # ─── CASE 5: Bot asked Booking (`ASK_BOOKING`), User confirmed ───────────
         if is_affirmative_booking(message):
+            issue_labels_vi = {
+                'battery': 'Thay / Kiểm tra pin',
+                'screen_display': 'Thay / Sửa màn hình',
+                'screen_glass': 'Ép kính màn hình',
+                'cleaning_thermal': 'Vệ sinh máy & Tra keo tản nhiệt',
+                'no_power': 'Sửa chữa mất nguồn / IC nguồn',
+                'charging': 'Sửa cụm chân sạc',
+                'water_damage': 'Sấy và xử lý máy rơi nước',
+                'camera': 'Thay / Sửa camera',
+                'keyboard': 'Thay / Sửa bàn phím',
+                'audio': 'Sửa / Thay loa',
+                'faceid': 'Sửa lỗi FaceID',
+                'software': 'Cài đặt hệ điều hành & Phần mềm',
+            }
             dev_str = f" cho máy **{context.device_model}**" if context.device_model else ""
-            issue_str = f" ({context.issue_category})" if context.issue_category else ""
+            issue_label = issue_labels_vi.get(context.issue_category, "") if context.issue_category else ""
+            issue_str = f" ({issue_label})" if issue_label else ""
             return (
-                f"Dạ tuyệt vời ạ! Em sẽ giữ lịch hẹn ưu tiên{dev_str}{issue_str} và áp dụng ngay **ưu đãi giảm 10% công sửa** cho mình nhé! 🎉✨\n\n"
-                f"Để em hoàn tất phiếu hẹn và gửi tin nhắn xác nhận, anh/chị cho em xin **Họ và tên** cùng **Số điện thoại** liên hệ của mình nhé ạ! 😊"
+                f"Dạ em ghi nhận anh/chị muốn đặt lịch{dev_str}{issue_str} ạ. Tin nhắn này chưa xác nhận lịch đã được tạo; "
+                "anh/chị cho em xin họ tên, số điện thoại và thời gian mong muốn để nhân viên kiểm tra, xác nhận lại nhé ạ."
             )
 
         return None
@@ -977,15 +776,9 @@ class MultiTurnResolver:
             'nang cap ram', 'lap them ram', 'them ram', 'thay ram', 'gan them ram', 'nang ram',
             'nang cap ssd', 'nang cap o cung', 'lap them ssd', 'lap ssd', 'them o cung'
         ]):
-            dev_note = f" cho dòng **{dev_name}**" if dev_name else " cho hầu hết các dòng Laptop và PC"
             return (
-                f"Dạ bên em **CÓ hỗ trợ kiểm tra và nâng cấp RAM / ổ cứng SSD**{dev_note} ạ! 💻✨\n\n"
-                f"Vì mỗi máy hỗ trợ chuẩn RAM (DDR4/DDR5, gắn rời hay hàn chết) và chuẩn SSD (NVMe/SATA) khác nhau, "
-                + (
-                    "anh/chị có muốn ghé cửa hàng để kỹ thuật viên kiểm tra khe cắm và báo giá nâng cấp chính xác miễn phí không ạ? 😊"
-                    if dev_name else
-                    "anh/chị cho em biết **tên/mã Laptop hoặc PC** mình đang dùng để kỹ thuật viên kiểm tra khả năng nâng cấp và báo giá chi tiết cho mình nhé ạ! 😊"
-                )
+                f"Dạ danh mục dịch vụ hiện chưa đủ thông tin để em xác nhận nâng cấp RAM/SSD{(' cho ' + dev_name) if dev_name else ''} ạ. "
+                "Anh/chị cho em xin model đầy đủ để nhân viên kiểm tra khả năng hỗ trợ và chi phí trước nhé."
             )
 
         # 2. Repair vs buy-new economic dilemmas
@@ -998,19 +791,16 @@ class MultiTurnResolver:
             and not any(k in msg_norm for k in ['thu mua', 'ban lai', 'thanh ly'])
         )
         if is_economic_dilemma:
-            dev_part = f" trên **{dev_name}**" if dev_name else ""
             return (
-                f"Dạ câu hỏi này rất thực tế ạ, bên em luôn tư vấn theo hướng **tiết kiệm và đáng tiền nhất** cho mình: 😊\n\n"
-                f"• **Nên sửa:** Nếu tổng chi phí sửa{dev_part} dưới **30% - 40% giá trị máy hiện tại** và các linh kiện chính (mainboard, màn hình) vẫn còn tốt — ví dụ chỉ thay pin (~450k - 650k), ép kính hoặc thay chân sạc — sửa xong dùng ổn định thêm 1 - 2 năm sẽ tiết kiệm hơn nhiều so với mua máy mới.\n"
-                f"• **Cân nhắc đổi máy:** Nếu máy đã quá cũ hoặc hư nặng cùng lúc nhiều bộ phận lớn (hư cả màn + main) khiến tiền sửa tiệm cận giá mua máy khác.\n\n"
-                f"💡 **Kiểm tra lỗi và báo giá tại FixMate hoàn toàn MIỄN PHÍ 100%** — anh/chị cứ mang máy qua hoặc nhắn em **tên máy + tình trạng lỗi**, em ước lượng chi phí luôn để anh/chị dễ cân nhắc nhé ạ!"
+                "Dạ em chưa thể khuyên nên sửa hay đổi máy khi chưa biết model, lỗi và báo giá đã xác nhận. "
+                "Anh/chị cho em xin các thông tin đó; mình có thể so sánh chi phí thực tế với giá trị máy trước khi quyết định ạ."
             )
 
         # 3. Trade-in / Selling old device
         if any(k in msg_norm for k in ['thu mua', 'mua lai may', 'ban lai may', 'ban xac', 'thanh ly may', 'thu cu doi moi']):
             return (
-                "Dạ cảm ơn anh/chị đã hỏi ạ! Hiện tại **FixMate chuyên sâu 100% về kiểm tra, bảo dưỡng và sửa chữa** điện thoại, laptop, tablet nên bên em **chưa triển khai dịch vụ thu mua máy cũ hoặc bán máy mới** ạ. 🙏\n\n"
-                "Tuy nhiên, nếu anh/chị cần kiểm tra tình trạng linh kiện máy cũ, thay pin hay ép kính cho đẹp trước khi nhượng lại hoặc để tiếp tục dùng ổn định thì kỹ thuật viên hỗ trợ kiểm tra **MIỄN PHÍ 100%** luôn nhé ạ! 😊"
+                "Dạ nguồn hiện tại chưa xác nhận FixMate có dịch vụ thu mua, ký gửi hoặc đổi máy cũ. "
+                "Em chưa thể khẳng định có hay không; nhân viên cần kiểm tra chính sách đang áp dụng giúp mình ạ."
             )
 
         # 4. Retail sales / Advice choosing a new phone/laptop
@@ -1020,8 +810,8 @@ class MultiTurnResolver:
             'chon mua iphone', 'tu van chon mua', 'tu van mua may moi', 'mua may nao'
         ]):
             return (
-                "Dạ hiện tại **FixMate là trung tâm kỹ thuật chuyên sửa chữa & bảo dưỡng thiết bị**, bên em không kinh doanh bán lẻ điện thoại hay laptop mới/cũ ạ! 🙏\n\n"
-                "Tuy vậy, nếu anh/chị đang định mua máy lướt/cũ bên ngoài và cần thợ check độ zin (pin, màn hình, mainboard), hoặc sau này sử dụng cần thay pin, ép kính, vệ sinh bảo dưỡng thì cứ ghé FixMate — kiểm tra **MIỄN PHÍ 100%** rất chu đáo ạ! 😊"
+                "Dạ em chưa có nguồn hiện hành xác nhận FixMate có kinh doanh bán máy mới/cũ hoặc tư vấn chọn mua. "
+                "Anh/chị vui lòng hỏi nhân viên để biết chính xác chính sách cửa hàng ạ."
             )
 
         # 5. Service trust / quality reassurance questions ('uy tín không', 'luộc đồ không', 'linh kiện zin không')
@@ -1030,10 +820,8 @@ class MultiTurnResolver:
             'luoc do', 'trao do', 'zin khong', 'chinh hang khong', 'tin tuong'
         ]):
             return (
-                "Dạ anh/chị hoàn toàn yên tâm khi gửi gắm máy tại **FixMate** ạ! 🛡️✨\n\n"
-                "• **Minh bạch 100%:** Với các lỗi thay pin, màn hình, ép kính, chân sạc..., anh/chị được **ngồi xem trực tiếp** kỹ thuật viên làm và lấy ngay sau 30 - 60 phút.\n"
-                "• **Cam kết không tráo linh kiện:** Nếu cần để máy đo main chuyên sâu, khách hàng được **ký tên & chụp ảnh niêm phong** lên từng linh kiện (bồi thường gấp 10 lần nếu có tráo đổi).\n"
-                "• **Linh kiện chuẩn + bảo hành điện tử:** 100% linh kiện chính hãng, bảo hành **6 - 12 tháng 1-đổi-1** và kiểm tra lỗi hoàn toàn **MIỄN PHÍ** ạ!"
+                "Dạ em chưa có nguồn đã xác nhận về quy trình niêm phong, quyền xem thao tác, xuất xứ linh kiện hoặc điều kiện bảo hành. "
+                "Anh/chị có thể yêu cầu nhân viên cung cấp chính sách cụ thể áp dụng cho dịch vụ và linh kiện của mình trước khi sửa ạ."
             )
 
         return None
@@ -1049,7 +837,7 @@ class MultiTurnResolver:
         if re.fullmatch(r'[?.!…,\-\s]{1,10}', raw):
             return (
                 "Dạ em Linh nghe đây ạ! 😊 Anh/chị đang cần em hỗ trợ kiểm tra máy, "
-                "báo giá sửa chữa hay đặt lịch hẹn gì không ạ? Cứ nhắn tự nhiên với em nhé!"
+                "tra giá dịch vụ hay ghi nhận phiếu yêu cầu sửa chữa không ạ? Cứ nhắn tự nhiên với em nhé!"
             )
 
         msg_norm = normalize_vn(raw)
@@ -1071,7 +859,7 @@ class MultiTurnResolver:
         ):
             return (
                 "Dạ không có gì đâu ạ! 😊 Rất vui được hỗ trợ anh/chị. "
-                "Khi nào cần kiểm tra máy, báo giá hay đặt lịch sửa chữa cứ nhắn em Linh nhé ạ!"
+                "Khi nào cần hỏi về máy, tra giá dịch vụ hay ghi nhận phiếu yêu cầu cứ nhắn em Linh nhé ạ!"
             )
 
         # 3. Natural human small-talk (only when there's no repair/device/price/branch keyword)
@@ -1089,7 +877,7 @@ class MultiTurnResolver:
                 'khoe khong', 'khoe ko', 'khoe k', 'met khong', 'met ko', 'dang lam gi', 'may tuoi'
             ]):
                 return (
-                    "Dạ em cảm ơn anh/chị đã hỏi thăm dễ thương quá ạ! 😊 Em Linh lúc nào cũng sẵn sàng năng lượng hỗ trợ mình 24/7 luôn. "
+                    "Dạ em cảm ơn anh/chị đã hỏi thăm dễ thương quá ạ! 😊 "
                     "Hôm nay điện thoại hay laptop của anh/chị vẫn hoạt động ổn chứ ạ, hay cần em tư vấn kiểm tra gì không ạ?"
                 )
             if any(k in msg_norm for k in ['troi mua', 'mua gio', 'mua to', 'troi lanh', 'nang nong', 'nong nuc', 'am uot']):
@@ -1118,111 +906,9 @@ class MultiTurnResolver:
         followup = is_followup_question(raw)
         dev_ref = context.device_model
 
-        # 4b. Device model stated standalone without symptom, price ask, or shop question
-        # Prevents tiny local LLMs from misclassifying brand names like "Motorola" as motorbikes.
-        if cur_dev and not cur_issue and not followup and len(msg_norm.split()) <= 7 and not any(
-            k in msg_norm for k in ['bao nhieu', 'gia ', 'sua duoc', 'thay duoc', 'co nhan']
-        ):
-            display_dev = raw.strip() if len(msg_norm.split()) <= 5 else cur_dev
-            return (
-                f"Dạ bên em có tiếp nhận kiểm tra và sửa chữa dòng **{display_dev}** ạ! 📱💻\n\n"
-                f"Không biết chiếc **{display_dev}** của anh/chị hiện đang gặp tình trạng gì "
-                f"_(vỡ kính/màn hình, chai pin, lỗi sạc, đơ lag hay cần báo giá dịch vụ gì)_ để em hỗ trợ tư vấn chuẩn nhất cho mình ạ? 😊\n"
-                f"*(Kiểm tra & báo giá tại FixMate hoàn toàn **MIỄN PHÍ 100%** ạ)*"
-            )
-
-        # 5a. General "is it repairable?" without naming device
-        if followup == 'repairable':
-            return (
-                "Dạ bên em chuyên nhận kiểm tra và sửa chữa hầu hết các dòng **điện thoại (iPhone, Samsung, Oppo, Xiaomi...), Laptop/MacBook, iPad và Smartwatch** ạ! 🔧✨\n\n"
-                "Anh/chị đang dùng **máy gì** và máy hiện **đang gặp tình trạng lỗi nào** _(vỡ kính, sọc màn, chai pin, sạc không vào, sập nguồn...)_ "
-                "để em kiểm tra khả năng xử lý và báo chi phí dự kiến cho mình nhé ạ! *(Kiểm tra lỗi tại FixMate hoàn toàn MIỄN PHÍ 100%)*"
-            )
-
-        # 5b. Price inquiry missing device model (when not answered by context)
-        is_price_ask = (followup == 'price') or any(k in msg_norm for k in [
-            'bao nhieu', 'gia sao', 'het bao nhieu', 'may tien', 'cai do bao nhieu', 'chi phi sao'
-        ])
-        if is_price_ask and not cur_dev and not dev_ref:
-            if cur_issue == 'screen_display' or 'man hinh' in msg_norm or 'man' in msg_norm:
-                return (
-                    "Dạ chi phí thay màn hình phụ thuộc vào **đời máy** và tình trạng thực tế của phôi hiển thị ạ: 📱\n\n"
-                    "• Nếu màn vẫn hiển thị rõ, cảm ứng mượt mà chỉ vỡ kính ngoài: **Chỉ cần ép kính** từ **450,000đ - 850,000đ** (tiết kiệm ~70%).\n"
-                    "• Nếu màn bị sọc, đốm mực, đen hoặc liệt cảm ứng cần thay nguyên cụm: Phổ biến từ **1,850,000đ - 4,800,000đ** tùy dòng máy (Laptop từ 2,200,000đ).\n\n"
-                    "Anh/chị đang dùng **máy model nào** để em báo giá chính xác nhất cho mình nhé ạ? 😊"
-                )
-            if cur_issue == 'screen_glass':
-                return (
-                    "Dạ chi phí ép mặt kính ngoài tại FixMate chỉ từ **450,000đ - 850,000đ** tùy đời máy _(giữ nguyên màn zin và bảo hành 12 tháng keo bọt)_ ạ! ✨\n\n"
-                    "Anh/chị đang dùng **đời máy nào** để em kiểm tra bảng giá chuẩn gửi mình nhé?"
-                )
-            if cur_issue == 'battery' or 'pin' in msg_norm:
-                return (
-                    "Dạ chi phí thay pin chính hãng tại FixMate bảo hành **12 tháng 1-đổi-1** và lấy ngay trong ngày ạ: 🔋\n\n"
-                    "• **Pin điện thoại (iPhone, Samsung...):** Chỉ từ **450,000đ - 650,000đ**.\n"
-                    "• **Pin Laptop / MacBook:** Từ **950,000đ - 1,850,000đ**.\n\n"
-                    "Anh/chị đang dùng **máy gì** để em báo mức giá chính xác theo model nhé ạ?"
-                )
-            if cur_issue == 'charging':
-                return (
-                    "Dạ thay/vệ sinh chân sạc phổ biến từ **350,000đ - 550,000đ** tùy dòng máy (trường hợp chỉ bám bụi oxy hóa nhẹ bên em vệ sinh **MIỄN PHÍ** luôn ạ)! 🔌\n\n"
-                    "Anh/chị đang dùng **máy model nào** vậy ạ?"
-                )
-            return (
-                "Dạ chi phí sửa chữa phụ thuộc vào **đời máy** và **bộ phận cần xử lý** ạ! 😊\n"
-                "_(Tham khảo: thay pin điện thoại từ **450k - 650k**, ép kính từ **450k - 850k**, thay chân sạc từ **350k**, vệ sinh laptop/PC **150k - 350k**; kiểm tra lỗi **MIỄN PHÍ 100%**)._\n\n"
-                "Anh/chị cho em biết mình đang dùng **máy gì** và **máy đang bị lỗi thế nào** để em tra bảng giá chuẩn gửi mình nhé ạ! 📱💻"
-            )
-
-        # 5c. Symptom stated WITHOUT any device model
-        if not cur_dev and not dev_ref:
-            is_phone_mentioned = bool(re.search(r'\b(dien thoai|dt)\b', msg_norm))
-            device_hint = "điện thoại hãng/đời nào _(ví dụ: iPhone 13, Samsung S22, Oppo...)_" if is_phone_mentioned else "**điện thoại hay laptop model nào** _(ví dụ: iPhone 13, Samsung S22, Dell...)_"
-
-            if cur_issue == 'screen_glass':
-                return (
-                    f"Dạ dịch vụ **ép mặt kính ngoài** (công nghệ hút chân không phòng sạch) giúp giữ nguyên được phôi màn hình + cảm ứng zin của máy "
-                    f"và tiết kiệm đến **70% chi phí** so với thay cả cụm màn _(chỉ từ **450,000đ - 850,000đ** tùy dòng máy, bảo hành 12 tháng keo bọt)_ ạ! ✨\n\n"
-                    f"Anh/chị đang dùng {device_hint} và màn hình vẫn hiển thị, cảm ứng bình thường chứ ạ?"
-                )
-            if cur_issue == 'screen_display':
-                return (
-                    f"Dạ nghe tình trạng màn hình như vậy bất tiện quá ạ! 🥺 Với lỗi màn hình bị sọc, đốm mực hoặc hư hiển thị thường cần **thay nguyên cụm màn hình mới** "
-                    f"(còn nếu màn vẫn lên hình đẹp, cảm ứng bình thường chỉ rạn lớp kính ngoài thì **chỉ cần ép kính** tiết kiệm đến **70%** chi phí ạ!).\n\n"
-                    f"Anh/chị đang dùng {device_hint} và màn hình hiện có còn hiển thị/cảm ứng được không ạ để em tư vấn đúng nhất?"
-                )
-            if any(k in msg_norm for k in ['bi vo', 'vo roi', 'bi nut', 'nut roi', 'be roi', 'rot be']):
-                return (
-                    f"Dạ chia buồn cùng anh/chị ạ, máy bị rơi vỡ vậy lo lắm ạ! 🥺 Anh/chị cho em hỏi nhanh:\n"
-                    f"1. Mình đang dùng {device_hint}?\n"
-                    f"2. Màn hình **vẫn hiển thị & cảm ứng bình thường** (chỉ nứt lớp kính ngoài), hay đã **sọc màn / chảy mực / tối đen** rồi ạ?\n\n"
-                    f"💡 Nếu chỉ vỡ kính ngoài thì mình chỉ cần **ép kính** tiết kiệm đến **70%** chi phí đó ạ!"
-                )
-            if cur_issue == 'battery':
-                return (
-                    f"Dạ tình trạng pin chai nhanh tụt hoặc báo bảo trì dùng rất bất tiện ạ (nếu có dấu hiệu phồng nhẹ thì mình nên thay sớm cho an toàn màn hình nhé)! 🔋\n\n"
-                    f"Thay pin điện thoại tại FixMate từ **450,000đ - 650,000đ** (Laptop từ **950,000đ - 1,850,000đ**), lấy ngay sau **20 - 45 phút** và bảo hành **12 tháng 1-đổi-1**.\n"
-                    f"Anh/chị đang dùng {device_hint} để em báo đúng giá pin giúp mình ạ?"
-                )
-            if cur_issue == 'no_power' or any(k in msg_norm for k in ['tu nhien tat', 'tu tat nguon', 'tat ngum']):
-                return (
-                    f"Dạ trường hợp máy tự nhiên tắt hoặc bật không lên nguồn thường do **pin kiệt/chai đột ngột, lỏng cáp nguồn, xung đột hệ thống hoặc lỗi IC nguồn** ạ (không hẳn hư nặng đâu nên anh/chị yên tâm nhé). 🔧\n\n"
-                    f"Anh/chị tạm thời **không nên cố cắm sạc liên tục** nếu thấy máy nóng bất thường, và cho em biết mình đang dùng {device_hint} "
-                    f"(máy trước đó có từng bị rơi hay dính ẩm không ạ)? Bên em hỗ trợ **kiểm tra đo nguồn MIỄN PHÍ 100%** lấy ngay ạ!"
-                )
-            if cur_issue == 'cleaning_thermal':
-                return (
-                    f"Dạ tình trạng máy chạy chậm/đơ lag có thể do nhiều nguyên nhân tùy loại thiết bị ạ: 😊\n"
-                    f"• **Nếu là điện thoại/tablet:** Thường do bộ nhớ đầy, app chạy ngầm, pin chai gây giảm xung nhịp hoặc lỗi phần mềm.\n"
-                    f"• **Nếu là Laptop/PC:** Thường do bụi bám khe tản nhiệt, khô keo tản nhiệt khiến máy nóng và tụt hiệu năng, hoặc ổ cứng/RAM quá tải.\n\n"
-                    f"Bên em hỗ trợ **kiểm tra sức khỏe pin, ổ cứng và tối ưu phần mềm MIỄN PHÍ 100%**! Anh/chị đang dùng {device_hint} vậy ạ?"
-                )
-            if cur_issue in ('charging', 'camera', 'faceid', 'audio', 'keyboard'):
-                return (
-                    f"Dạ vấn đề này bên em xử lý rất nhanh và **kiểm tra lỗi MIỄN PHÍ 100%** trước khi báo giá ạ! 😊\n\n"
-                    f"Anh/chị cho em biết mình đang dùng {device_hint} để em tư vấn đúng linh kiện và chi phí chuẩn cho mình nhé!"
-                )
-
+        # Device, service, price and policy requests must be handled by the catalog-aware route.
+        if cur_dev or cur_issue or is_followup_question(raw) in ('price', 'repairable', 'warranty', 'duration'):
+            return None
         # 5d. Completely vague help / unclear prompt ('em ơi máy anh sao ấy', 'máy bị làm sao ấy nhỉ', 'cứu em với')
         vague_help_kws = [
             'cuu em', 'cuu voi', 'giup em', 'giup anh', 'giup chi', 'tu van cho',

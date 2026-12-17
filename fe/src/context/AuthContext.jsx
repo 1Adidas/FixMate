@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
-      const stored = localStorage.getItem('repair_user');
+      const stored = sessionStorage.getItem('repair_user');
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -14,17 +14,17 @@ export const AuthProvider = ({ children }) => {
   });
   const [token, setToken] = useState(() => {
     try {
-      return localStorage.getItem('repair_token') || null;
+      return sessionStorage.getItem('repair_token') || null;
     } catch {
       return null;
     }
   });
 
-  // Fast synchronous hydration: If we already have token & user in localStorage, don't block
+  // Fast synchronous hydration: If we already have token & user in sessionStorage, don't block
   const [loading, setLoading] = useState(() => {
     try {
-      const storedToken = localStorage.getItem('repair_token');
-      const storedUser = localStorage.getItem('repair_user');
+      const storedToken = sessionStorage.getItem('repair_token');
+      const storedUser = sessionStorage.getItem('repair_user');
       if (!storedToken) return false;
       if (storedToken && storedUser) return false;
       return true;
@@ -54,19 +54,19 @@ export const AuthProvider = ({ children }) => {
   // Background token verification (stale-while-revalidate, non-blocking)
   useEffect(() => {
     const initAuth = async () => {
-      const storedToken = localStorage.getItem('repair_token');
+      const storedToken = sessionStorage.getItem('repair_token');
       if (storedToken) {
         try {
           const res = await authApi.getProfile();
           if (res?.data) {
             setUser(res.data);
-            localStorage.setItem('repair_user', JSON.stringify(res.data));
+            sessionStorage.setItem('repair_user', JSON.stringify(res.data));
           }
         } catch (err) {
           if (err.response?.status === 401 || err.response?.status === 403) {
             console.warn('Phiên đăng nhập hết hạn:', err.message);
-            localStorage.removeItem('repair_token');
-            localStorage.removeItem('repair_user');
+            sessionStorage.removeItem('repair_token');
+            sessionStorage.removeItem('repair_user');
             setUser(null);
             setToken(null);
           }
@@ -90,7 +90,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateToken = useCallback((newToken) => {
     if (!newToken) return;
-    localStorage.setItem('repair_token', newToken);
+    sessionStorage.setItem('repair_token', newToken);
     setToken(newToken);
   }, []);
 
@@ -102,8 +102,8 @@ export const AuthProvider = ({ children }) => {
 
     setToken(accessToken);
     setUser(userData);
-    localStorage.setItem('repair_token', accessToken);
-    localStorage.setItem('repair_user', JSON.stringify(userData));
+    sessionStorage.setItem('repair_token', accessToken);
+    sessionStorage.setItem('repair_user', JSON.stringify(userData));
 
     return { user: userData, role: getRoleName(userData) };
   };
@@ -112,8 +112,8 @@ export const AuthProvider = ({ children }) => {
     try {
       await authApi.logout();
     } catch {}
-    localStorage.removeItem('repair_token');
-    localStorage.removeItem('repair_user');
+    sessionStorage.removeItem('repair_token');
+    sessionStorage.removeItem('repair_user');
     setUser(null);
     setToken(null);
     window.location.href = '/login';
@@ -124,7 +124,7 @@ export const AuthProvider = ({ children }) => {
       const res = await authApi.getProfile();
       if (res?.data) {
         setUser(res.data);
-        localStorage.setItem('repair_user', JSON.stringify(res.data));
+        sessionStorage.setItem('repair_user', JSON.stringify(res.data));
       }
     } catch (err) {
       console.error('Không thể làm mới profile:', err);

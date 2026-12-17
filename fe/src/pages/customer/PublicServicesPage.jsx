@@ -42,6 +42,7 @@ import { brandsApi } from '../../api/brands.api';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/formatters';
+import toast from 'react-hot-toast';
 import {
   classifyCatalogItem,
   inferDeviceCategoryFromService,
@@ -282,11 +283,31 @@ export const PublicServicesPage = () => {
     return list;
   }, [filteredServices, sortBy]);
 
-  // Toggle Combo Service
+  // Toggle Combo Service (1 đơn combo chỉ gom các dịch vụ tương thích cùng 1 loại thiết bị)
   const toggleComboService = (id) => {
-    setSelectedComboIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setSelectedComboIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      if (prev.length > 0) {
+        const targetSrv = services.find((s) => s.id === id);
+        const existingSrvs = services.filter((s) => prev.includes(s.id));
+        if (targetSrv && existingSrvs.length > 0) {
+          let commonTypes = new Set(classifyCatalogItem(existingSrvs[0], 'service').deviceTypes || []);
+          for (const ex of existingSrvs.slice(1)) {
+            const exTypes = new Set(classifyCatalogItem(ex, 'service').deviceTypes || []);
+            commonTypes = new Set([...commonTypes].filter((t) => exTypes.has(t)));
+          }
+          const targetTypes = classifyCatalogItem(targetSrv, 'service').deviceTypes || [];
+          const hasOverlap = targetTypes.some((t) => commonTypes.has(t));
+          if (!hasOverlap && commonTypes.size > 0 && targetTypes.length > 0) {
+            toast.error('Mỗi đơn Combo áp dụng cho 1 thiết bị cùng loại (VD: cùng Điện thoại hoặc cùng Laptop). Hãy đặt riêng đơn khác cho thiết bị khác loại!');
+            return prev;
+          }
+        }
+      }
+      return [...prev, id];
+    });
   };
 
   const comboTotal = useMemo(() => {
@@ -398,25 +419,22 @@ export const PublicServicesPage = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveDeviceTab(tab.id)}
-                  className={`flex items-center gap-2.5 p-3 rounded-2xl transition-all text-left border ${
-                    isSelected
+                  className={`flex items-center gap-2.5 p-3 rounded-2xl transition-all text-left border ${isSelected
                       ? 'bg-blue-600 border-blue-600 text-white font-bold shadow-sm'
                       : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100 text-slate-700 font-semibold'
-                  }`}
+                    }`}
                 >
                   <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-white text-blue-600 shadow-2xs border border-slate-200/60'
-                    }`}
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform ${isSelected ? 'bg-white/20 text-white' : 'bg-white text-blue-600 shadow-2xs border border-slate-200/60'
+                      }`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <span className="text-xs truncate block">{tab.label}</span>
                     <span
-                      className={`text-[10px] block font-normal ${
-                        isSelected ? 'text-blue-100' : 'text-slate-400'
-                      }`}
+                      className={`text-[10px] block font-normal ${isSelected ? 'text-blue-100' : 'text-slate-400'
+                        }`}
                     >
                       {count !== undefined ? `${count} dịch vụ` : ''}
                     </span>
@@ -476,9 +494,8 @@ export const PublicServicesPage = () => {
                   type="button"
                   onClick={() => setViewMode('grid')}
                   title="Dạng lưới thẻ"
-                  className={`p-1.5 rounded-xl transition-all ${
-                    viewMode === 'grid' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`p-1.5 rounded-xl transition-all ${viewMode === 'grid' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
@@ -486,9 +503,8 @@ export const PublicServicesPage = () => {
                   type="button"
                   onClick={() => setViewMode('table')}
                   title="Dạng bảng so sánh"
-                  className={`p-1.5 rounded-xl transition-all ${
-                    viewMode === 'table' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`p-1.5 rounded-xl transition-all ${viewMode === 'table' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   <List className="w-4 h-4" />
                 </button>
@@ -507,11 +523,10 @@ export const PublicServicesPage = () => {
               <button
                 type="button"
                 onClick={() => setSelectedServiceCatId('all')}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-                  selectedServiceCatId === 'all'
+                className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${selectedServiceCatId === 'all'
                     ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                     : 'bg-slate-50 border-slate-200/80 text-slate-600 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 Tất cả
               </button>
@@ -520,11 +535,10 @@ export const PublicServicesPage = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedServiceCatId(String(cat.id))}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-                    String(selectedServiceCatId) === String(cat.id)
+                  className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${String(selectedServiceCatId) === String(cat.id)
                       ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                       : 'bg-slate-50 border-slate-200/80 text-slate-600 hover:bg-slate-100'
-                  }`}
+                    }`}
                 >
                   {cat.category_name}
                 </button>
@@ -541,11 +555,10 @@ export const PublicServicesPage = () => {
                   key={r.id}
                   type="button"
                   onClick={() => setSelectedPriceRange(r.id)}
-                  className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all border ${
-                    selectedPriceRange === r.id
+                  className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all border ${selectedPriceRange === r.id
                       ? 'bg-blue-50 border-blue-300 text-blue-700 font-bold'
                       : 'bg-white border-slate-200/70 text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   {r.label}
                 </button>
@@ -661,11 +674,10 @@ export const PublicServicesPage = () => {
               return (
                 <div
                   key={srv.id}
-                  className={`group relative rounded-3xl p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden ${
-                    isComboSelected
+                  className={`group relative rounded-3xl p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden ${isComboSelected
                       ? 'bg-blue-50/50 border border-blue-500 shadow-md shadow-blue-500/10 -translate-y-1'
                       : 'bg-white border border-slate-200/80 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-500/10 hover:-translate-y-1'
-                  }`}
+                    }`}
                 >
                   {/* Top Accent Gradient Bar on Hover */}
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -764,11 +776,10 @@ export const PublicServicesPage = () => {
                       <button
                         type="button"
                         onClick={() => toggleComboService(srv.id)}
-                        className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all border cursor-pointer active:scale-95 shrink-0 ${
-                          isComboSelected
+                        className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all border cursor-pointer active:scale-95 shrink-0 ${isComboSelected
                             ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
                             : 'bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border-slate-200/80 hover:border-blue-300'
-                        }`}
+                          }`}
                         title={isComboSelected ? 'Đã chọn combo (-10%) · Bấm để bỏ chọn' : 'Thêm vào combo dự toán để nhận giảm 10%'}
                       >
                         {isComboSelected ? (
@@ -858,11 +869,10 @@ export const PublicServicesPage = () => {
                             <button
                               type="button"
                               onClick={() => toggleComboService(srv.id)}
-                              className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1 cursor-pointer border ${
-                                isComboSelected
+                              className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1 cursor-pointer border ${isComboSelected
                                   ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
                                   : 'bg-slate-50 border-slate-200/80 hover:bg-blue-50 text-slate-700 hover:text-blue-700'
-                              }`}
+                                }`}
                             >
                               {isComboSelected ? (
                                 <>
@@ -1246,7 +1256,7 @@ export const PublicServicesPage = () => {
                 <span>Hỗ Trợ Kỹ Thuật Trực Tuyến 24/7</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                Chưa tìm thấy pan bệnh của thiết bị?
+                Chưa tìm thấy bệnh của thiết bị?
               </h3>
               <p className="text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed font-normal">
                 Kỹ thuật viên trưởng luôn trực tuyến hỗ trợ chẩn đoán từ xa và báo giá minh bạch miễn phí trong 5 phút.
