@@ -1,7 +1,15 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { User, Role } = require('../models');
+const {
+  User,
+  Role,
+  RepairOrder,
+  CustomerDevice,
+  OrderStatusHistory,
+  Review,
+  OrderAttachment,
+} = require('../models');
 const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const bcrypt = require('bcryptjs');
 const socketService = require('./socket.service');
@@ -42,7 +50,7 @@ const getAllUsers = async (query) => {
  */
 const getTechnicians = async (query) => {
   const { keyword } = query || {};
-  const where = { role_id: 2 };
+  const where = { role_id: 2, is_active: true };
   if (keyword) {
     where[Op.or] = [
       { full_name: { [Op.like]: `%${keyword}%` } },
@@ -75,8 +83,14 @@ const getUserById = async (id) => {
 /**
  * Tạo tài khoản (Admin tạo Technician/Customer)
  */
-const createUser = async (data) => {
+const createUser = async (data, actorRole = 'Admin') => {
   const { full_name, email, phone, password, role_id, address } = data;
+
+  if (actorRole === 'Technician' && Number(role_id) !== 3) {
+    const err = new Error('Kỹ thuật viên chỉ được phép tạo tài khoản Khách hàng');
+    err.statusCode = 403;
+    throw err;
+  }
 
   const existing = await User.findOne({ where: { email } });
   if (existing) {
@@ -105,21 +119,41 @@ const createUser = async (data) => {
 /**
  * Admin cập nhật user (có thể thay đổi role)
  */
-const updateUser = async (id, data) => {
+const updateUser = async (id, data, currentUserId) => {
   const user = await User.findByPk(id);
   if (!user) {
     const err = new Error('Không tìm thấy tài khoản');
     err.statusCode = 404;
     throw err;
   }
+
+  const normalizedIsActive = data.is_active !== undefined
+    ? !(data.is_active === false || data.is_active === 'false' || data.is_active === 0 || data.is_active === '0')
+    : undefined;
+
+  if (currentUserId !== undefined && parseInt(id, 10) === parseInt(currentUserId, 10)) {
+    if (normalizedIsActive === false) {
+      const err = new Error('Không thể tự khóa tài khoản của chính mình');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (data.role_id !== undefined && Number(data.role_id) !== Number(user.role_id)) {
+      const err = new Error('Không thể tự thay đổi vai trò của chính mình');
+      err.statusCode = 400;
+      throw err;
+    }
+  }
+
   const allowedFields = ['full_name', 'phone', 'address', 'role_id', 'is_active'];
   const updateData = {};
   allowedFields.forEach((f) => {
-    if (data[f] !== undefined) updateData[f] = data[f];
+    if (data[f] !== undefined) {
+      updateData[f] = f === 'is_active' ? normalizedIsActive : data[f];
+    }
   });
   // Nếu Admin khóa tài khoản hoặc đổi vai trò, thu hồi ngay toàn bộ token cũ & ngắt socket
   const shouldRevoke =
-    (updateData.is_active !== undefined && Boolean(updateData.is_active) === false) ||
+    (updateData.is_active !== undefined && updateData.is_active === false) ||
     (updateData.role_id !== undefined && Number(updateData.role_id) !== Number(user.role_id));
   if (shouldRevoke) {
     updateData.token_version = Number(user.token_version ?? 0) + 1;
@@ -154,7 +188,7 @@ const resetPassword = async (id, newPassword) => {
  * Xóa user (hard delete - Admin)
  */
 const deleteUser = async (id, currentUserId) => {
-  if (parseInt(id) === parseInt(currentUserId)) {
+  if (parseInt(id, 10) === parseInt(currentUserId, 10)) {
     const err = new Error('Không thể xóa tài khoản của chính mình');
     err.statusCode = 400;
     throw err;
@@ -165,6 +199,23 @@ const deleteUser = async (id, currentUserId) => {
     err.statusCode = 404;
     throw err;
   }
+
+  const [orderCount, deviceCount, historyCount, reviewCount, attachmentCount] = await Promise.all([
+    RepairOrder.count({ where: { [Op.or]: [{ customer_id: user.id }, { technician_id: user.id }] } }),
+    CustomerDevice.count({ where: { user_id: user.id } }),
+    OrderStatusHistory.count({ where: { updated_by: user.id } }),
+    Review.count({ where: { customer_id: user.id } }),
+    OrderAttachment.count({ where: { uploaded_by: user.id } }),
+  ]);
+
+  if (orderCount + deviceCount + historyCount + reviewCount + attachmentCount > 0) {
+    const err = new Error(
+      'Tài khoản đã phát sinh dữ liệu nghiệp vụ (đơn hàng, thiết bị, lịch sử...), không thể xóa cứng. Vui lòng sử dụng chức năng Khóa tài khoản.'
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+
   await user.destroy();
   return { message: 'Đã xóa tài khoản thành công' };
 };

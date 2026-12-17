@@ -4,7 +4,9 @@ import {
   Plus,
   RefreshCw,
   KeyRound,
-  Trash2,
+  Lock,
+  Unlock,
+  Ban,
   Edit,
   ShieldCheck,
   Search,
@@ -28,6 +30,7 @@ export const UsersManagementPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Add user modal
@@ -38,6 +41,18 @@ export const UsersManagementPage = () => {
   const [password, setPassword] = useState('');
   const [roleId, setRoleId] = useState('2');
   const [submittingAdd, setSubmittingAdd] = useState(false);
+
+  // Edit user modal
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editFullName, setEditFullName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editAddress, setEditAddress] = useState('');
+  const [editRoleId, setEditRoleId] = useState('2');
+  const [submittingEdit, setSubmittingEdit] = useState(false);
+
+  // Lock/Unlock confirm modal
+  const [lockTarget, setLockTarget] = useState(null);
+  const [submittingLock, setSubmittingLock] = useState(false);
 
   // Reset password modal
   const [isResetOpen, setIsResetOpen] = useState(false);
@@ -52,7 +67,10 @@ export const UsersManagementPage = () => {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const res = await usersApi.getAll({ role_id: roleFilter ? Number(roleFilter) : undefined });
+      const res = await usersApi.getAll({
+        role_id: roleFilter ? Number(roleFilter) : undefined,
+        limit: 100,
+      });
       setUsers(res?.data?.rows || res?.data || []);
     } catch (err) {
       toast.error('Không thể tải danh sách tài khoản');
@@ -111,18 +129,66 @@ export const UsersManagementPage = () => {
     }
   };
 
-  const handleDeleteUser = async (id, name) => {
-    if (!window.confirm(`Xác nhận xóa tài khoản "${name}"?`)) return;
+  const openEditModal = (user) => {
+    setSelectedUser(user);
+    setEditFullName(user.full_name || '');
+    setEditPhone(user.phone || '');
+    setEditAddress(user.address || '');
+    setEditRoleId(String(user.role_id || 3));
+    setIsEditOpen(true);
+  };
+
+  const handleUpdateUser = async (e) => {
+    e.preventDefault();
+    if (!editFullName.trim()) {
+      toast.error('Họ và tên không được để trống');
+      return;
+    }
+
+    setSubmittingEdit(true);
     try {
-      await usersApi.delete(id);
-      toast.success('Đã xóa tài khoản thành công!');
+      await usersApi.update(selectedUser.id, {
+        full_name: editFullName.trim(),
+        phone: editPhone.trim() || null,
+        address: editAddress.trim() || null,
+        role_id: Number(editRoleId),
+      });
+      toast.success(`Đã cập nhật tài khoản "${editFullName.trim()}"`);
+      setIsEditOpen(false);
       loadUsers();
     } catch (err) {
-      toast.error(err.message || 'Lỗi xóa tài khoản');
+      toast.error(err.message || 'Lỗi cập nhật tài khoản');
+    } finally {
+      setSubmittingEdit(false);
+    }
+  };
+
+  const handleToggleLock = async () => {
+    if (!lockTarget) return;
+    const isCurrentlyActive = lockTarget.is_active !== false;
+    const nextActiveState = !isCurrentlyActive;
+
+    setSubmittingLock(true);
+    try {
+      await usersApi.update(lockTarget.id, { is_active: nextActiveState });
+      toast.success(
+        nextActiveState
+          ? `Đã mở khóa tài khoản "${lockTarget.full_name}"`
+          : `Đã khóa tài khoản "${lockTarget.full_name}"`
+      );
+      setLockTarget(null);
+      loadUsers();
+    } catch (err) {
+      toast.error(err.message || 'Lỗi cập nhật trạng thái tài khoản');
+    } finally {
+      setSubmittingLock(false);
     }
   };
 
   const filteredUsers = users.filter((u) => {
+    const isActive = u.is_active !== false;
+    if (statusFilter === 'active' && !isActive) return false;
+    if (statusFilter === 'locked' && isActive) return false;
     if (!searchTerm.trim()) return true;
     const q = searchTerm.toLowerCase();
     const nameMatch = (u.full_name || '').toLowerCase().includes(q);
@@ -132,9 +198,9 @@ export const UsersManagementPage = () => {
   });
 
   const countTotal = users.length;
-  const countAdmins = users.filter((u) => u.role_id === 1 || u.Role?.role_name === 'Admin').length;
-  const countTechs = users.filter((u) => u.role_id === 2 || u.Role?.role_name === 'Technician').length;
-  const countCustomers = users.filter((u) => u.role_id === 3 || u.Role?.role_name === 'Customer').length;
+  const countAdmins = users.filter((u) => u.role_id === 1 || (u.role || u.Role)?.role_name === 'Admin').length;
+  const countTechs = users.filter((u) => u.role_id === 2 || (u.role || u.Role)?.role_name === 'Technician').length;
+  const countCustomers = users.filter((u) => u.role_id === 3 || (u.role || u.Role)?.role_name === 'Customer').length;
 
   const roleName = (rId, rObj) => {
     if (rObj?.role_name) return rObj.role_name;
@@ -184,7 +250,7 @@ export const UsersManagementPage = () => {
       header: 'Vai Trò (Role)',
       accessor: 'role',
       render: (row) => {
-        const r = roleName(row.role_id, row.Role);
+        const r = roleName(row.role_id, row.role || row.Role);
         let badgeStyle = 'bg-slate-100 text-slate-700 border-slate-200';
         if (r === 'Admin') badgeStyle = 'bg-purple-50 text-purple-700 border-purple-200';
         if (r === 'Technician') badgeStyle = 'bg-blue-50 text-blue-700 border-blue-200';
@@ -199,6 +265,24 @@ export const UsersManagementPage = () => {
       },
     },
     {
+      header: 'Trạng Thái',
+      accessor: 'is_active',
+      render: (row) => {
+        const isActive = row.is_active !== false;
+        return isActive ? (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+            <CheckCircle2 className="w-3 h-3" />
+            Đang hoạt động
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border bg-rose-50 text-rose-700 border-rose-200">
+            <Ban className="w-3 h-3" />
+            Đã khóa
+          </span>
+        );
+      },
+    },
+    {
       header: 'Ngày Tạo',
       accessor: 'created_at',
       render: (row) => <span className="text-xs text-slate-500">{formatDate(row.created_at)}</span>,
@@ -206,27 +290,44 @@ export const UsersManagementPage = () => {
     {
       header: 'Thao Tác',
       align: 'right',
-      render: (row) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <button
-            onClick={() => {
-              setSelectedUser(row);
-              setIsResetOpen(true);
-            }}
-            title="Đổi / Reset mật khẩu"
-            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleDeleteUser(row.id, row.full_name)}
-            title="Xóa tài khoản"
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      ),
+      render: (row) => {
+        const isActive = row.is_active !== false;
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => openEditModal(row)}
+              title="Chỉnh sửa thông tin & vai trò"
+              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedUser(row);
+                setIsResetOpen(true);
+              }}
+              title="Đổi / Reset mật khẩu"
+              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLockTarget(row)}
+              title={isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+              className={`p-1.5 rounded-lg transition-colors ${
+                isActive
+                  ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                  : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+              }`}
+            >
+              {isActive ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -386,15 +487,28 @@ export const UsersManagementPage = () => {
           </button>
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Tìm theo tên, email, SĐT..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-          />
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Lọc theo trạng thái tài khoản"
+            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="locked">Đã khóa</option>
+          </select>
+
+          <div className="relative w-full md:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Tìm theo tên, email, SĐT..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            />
+          </div>
         </div>
       </div>
 
@@ -530,6 +644,108 @@ export const UsersManagementPage = () => {
             required
           />
         </form>
+      </Modal>
+
+      {/* Edit User Modal */}
+      <Modal
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        maxWidth="max-w-md"
+        title="Chỉnh Sửa Tài Khoản"
+        description={`Email: ${selectedUser?.email || ''}`}
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditOpen(false)}
+              disabled={submittingEdit}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleUpdateUser}
+              loading={submittingEdit}
+            >
+              Lưu Thay Đổi
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleUpdateUser} autoComplete="off" className="space-y-3">
+          <Input
+            label="Họ Và Tên *"
+            name="edit_user_full_name"
+            value={editFullName}
+            onChange={(e) => setEditFullName(e.target.value)}
+            required
+          />
+          <Input
+            label="Số Điện Thoại"
+            name="edit_user_phone"
+            placeholder="VD: 0987654321"
+            value={editPhone}
+            onChange={(e) => setEditPhone(e.target.value)}
+          />
+          <Input
+            label="Địa Chỉ"
+            name="edit_user_address"
+            placeholder="Nhập địa chỉ..."
+            value={editAddress}
+            onChange={(e) => setEditAddress(e.target.value)}
+          />
+          <Select
+            label="Phân Quyền Vai Trò (Role) *"
+            value={editRoleId}
+            onChange={(e) => setEditRoleId(e.target.value)}
+          >
+            <option value="2">Kỹ Thuật Viên (Technician)</option>
+            <option value="1">Quản Trị Viên (Admin)</option>
+            <option value="3">Khách Hàng (Customer)</option>
+          </Select>
+        </form>
+      </Modal>
+
+      {/* Lock / Unlock Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(lockTarget)}
+        onClose={() => !submittingLock && setLockTarget(null)}
+        maxWidth="max-w-sm"
+        title={lockTarget?.is_active !== false ? 'Xác Nhận Khóa Tài Khoản' : 'Xác Nhận Mở Khóa Tài Khoản'}
+        description={lockTarget ? `${lockTarget.full_name} (${lockTarget.email})` : ''}
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setLockTarget(null)}
+              disabled={submittingLock}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleToggleLock}
+              loading={submittingLock}
+              className={
+                lockTarget?.is_active !== false
+                  ? '!bg-rose-600 hover:!bg-rose-700 !border-rose-600'
+                  : '!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600'
+              }
+            >
+              {lockTarget?.is_active !== false ? 'Khóa Tài Khoản' : 'Mở Khóa Tài Khoản'}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {lockTarget?.is_active !== false
+            ? 'Tài khoản bị khóa sẽ bị thu hồi phiên đăng nhập ngay lập tức và không thể truy cập hệ thống. Mọi lịch sử đơn hàng và dữ liệu liên quan vẫn được bảo toàn nguyên vẹn.'
+            : 'Tài khoản sẽ được khôi phục quyền đăng nhập và hoạt động bình thường trở lại trên hệ thống.'}
+        </p>
       </Modal>
     </div>
   );

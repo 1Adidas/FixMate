@@ -91,9 +91,12 @@ export const CustomerSupportPage = () => {
     try {
       const res = await chatbotApi.sendMessage(text, sessionId);
       const botReply =
-        res.data?.fulfillmentText ||
-        res.data?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
-        res.data?.reply ||
+        res?.fulfillmentText ||
+        res?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
+        res?.payload?.data?.reply ||
+        res?.data?.fulfillmentText ||
+        res?.data?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
+        res?.data?.reply ||
         'Xin lỗi, tôi chưa hiểu rõ yêu cầu. Quý khách có thể mô tả cụ thể hơn hoặc liên hệ Hotline 1900 8888 để được kỹ thuật viên hỗ trợ ngay nhé!';
 
       const botMsg = {

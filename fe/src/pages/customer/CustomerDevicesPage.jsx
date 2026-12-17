@@ -595,7 +595,7 @@ export const CustomerDevicesPage = () => {
                             {ord.order_code}
                           </span>
                           <span className="text-xs text-slate-500">
-                            {ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('vi-VN') : ''}
+                            {(ord.created_at || ord.createdAt) ? new Date(ord.created_at || ord.createdAt).toLocaleDateString('vi-VN') : ''}
                           </span>
                         </div>
                         <p className="text-sm font-medium text-slate-800 mt-1">{ord.issue_description}</p>

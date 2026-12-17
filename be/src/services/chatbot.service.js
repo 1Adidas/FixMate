@@ -147,7 +147,7 @@ const handleChatbotWebhook = async (payload) => {
   const parameters = payload.queryResult?.parameters
     || payload.parameters
     || {};
-  const sessionId  = payload.session || generateSessionId();
+  const sessionId  = payload.session || payload.session_id || generateSessionId();
   const userId     = payload.user_id || null;
 
   let responseText = '';

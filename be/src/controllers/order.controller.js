@@ -3,6 +3,12 @@
 const orderSvc = require('../services/order.service');
 const { successResponse, createdResponse } = require('../utils/response');
 
+const getRoleName = (user) => (
+  typeof user?.role === 'string'
+    ? user.role
+    : (user?.role?.role_name || (Number(user?.role_id) === 1 ? 'Admin' : Number(user?.role_id) === 2 ? 'Technician' : 'Customer'))
+);
+
 // =============================================
 // CUSTOMER & ADMIN: TẠO ĐƠN SỬA CHỮA
 // =============================================
@@ -43,7 +49,7 @@ const getOrderById = async (req, res, next) => {
 // =============================================
 const updateOrderStatus = async (req, res, next) => {
   try {
-    const order = await orderSvc.updateOrderStatus(req.params.id, req.body, req.user.id, req.user.role);
+    const order = await orderSvc.updateOrderStatus(req.params.id, req.body, req.user.id, getRoleName(req.user));
     return successResponse(res, 'Cập nhật trạng thái đơn hàng thành công', order);
   } catch (err) { next(err); }
 };
@@ -53,7 +59,7 @@ const updateOrderStatus = async (req, res, next) => {
 // =============================================
 const addOrderItems = async (req, res, next) => {
   try {
-    const order = await orderSvc.addOrderItems(req.params.id, req.body, req.user.id);
+    const order = await orderSvc.addOrderItems(req.params.id, req.body, req.user.id, getRoleName(req.user));
     return successResponse(res, 'Thêm dịch vụ/linh kiện vào đơn hàng thành công', order);
   } catch (err) { next(err); }
 };
@@ -63,7 +69,7 @@ const addOrderItems = async (req, res, next) => {
 // =============================================
 const removeOrderService = async (req, res, next) => {
   try {
-    const order = await orderSvc.removeOrderService(req.params.id, req.params.serviceId);
+    const order = await orderSvc.removeOrderService(req.params.id, req.params.serviceId, req.user.id, getRoleName(req.user));
     return successResponse(res, 'Đã xóa dịch vụ khỏi đơn hàng', order);
   } catch (err) { next(err); }
 };
@@ -73,7 +79,7 @@ const removeOrderService = async (req, res, next) => {
 // =============================================
 const removeOrderSparePart = async (req, res, next) => {
   try {
-    const order = await orderSvc.removeOrderSparePart(req.params.id, req.params.partId);
+    const order = await orderSvc.removeOrderSparePart(req.params.id, req.params.partId, req.user.id, getRoleName(req.user));
     return successResponse(res, 'Đã xóa linh kiện và hoàn trả tồn kho', order);
   } catch (err) { next(err); }
 };
@@ -122,7 +128,7 @@ const receiveDevice = async (req, res, next) => {
 // =============================================
 const updateCostAndTime = async (req, res, next) => {
   try {
-    const order = await orderSvc.updateCostAndTime(req.params.id, req.body, req.user.id);
+    const order = await orderSvc.updateCostAndTime(req.params.id, req.body, req.user.id, getRoleName(req.user));
     return successResponse(res, 'Cập nhật chi phí & thời gian thành công', order);
   } catch (err) { next(err); }
 };
@@ -266,7 +272,7 @@ const confirmQuote = async (req, res, next) => {
       throw err;
     }
 
-    if (req.user.role === 'Customer' && Number(order.customer_id) !== Number(req.user.id)) {
+    if (getRoleName(req.user) === 'Customer' && Number(order.customer_id) !== Number(req.user.id)) {
       const err = new Error('Bạn không có quyền thao tác trên đơn hàng này');
       err.statusCode = 403;
       throw err;

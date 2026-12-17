@@ -90,6 +90,8 @@ export const NotificationBellDropdown = () => {
       navigate('/admin/notifications');
     } else if (role === 'Technician') {
       navigate('/tech/notifications');
+    } else if (role === 'Customer') {
+      navigate('/customer/notifications');
     }
   };
 

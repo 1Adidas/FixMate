@@ -72,6 +72,9 @@ export const ChatbotPage = () => {
     try {
       const res = await chatbotApi.sendMessage(userText, sessionId);
       const reply =
+        res?.fulfillmentText ||
+        res?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
+        res?.payload?.data?.reply ||
         res?.data?.response ||
         res?.data?.reply ||
         res?.data?.message ||

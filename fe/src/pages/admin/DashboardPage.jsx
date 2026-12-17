@@ -95,7 +95,7 @@ export const DashboardPage = () => {
       return byBrand.slice(0, 5).map((b) => {
         const cnt = Number(b.order_count || b.count || 0);
         return {
-          name: b.brand_name || b.name || 'Khác',
+          name: b.brand || b.brand_name || b.name || 'Khác',
           count: cnt,
           percentage: `${Math.round((cnt / totalCount) * 100)}%`,
         };
@@ -129,12 +129,13 @@ export const DashboardPage = () => {
         }))
     : [];
 
-  const summary = dashboardData?.summary || {};
+  const summary = dashboardData?.summary || dashboardData || {};
   const totalOrdersCount = Number(summary.total_orders ?? 0);
   const completedOrdersCount = Number(summary.completed_orders ?? 0);
   const inProgressOrdersCount = Number(summary.in_progress_orders ?? 0);
-  const activeTechsCount = Number(summary.active_technicians ?? 0);
+  const activeTechsCount = Number(summary.active_technicians ?? summary.total_technicians ?? 0);
   const monthlyRevenue = Number(summary.monthly_revenue ?? 0);
+  const totalRevenue = Number(summary.total_revenue ?? revenueData?.summary?.total_revenue ?? 0);
   const completionRate = totalOrdersCount > 0 ? ((completedOrdersCount / totalOrdersCount) * 100).toFixed(1) : '0.0';
   const avgOrdersPerTech = activeTechsCount > 0 ? (totalOrdersCount / activeTechsCount).toFixed(1) : '0.0';
 
@@ -192,7 +193,13 @@ export const DashboardPage = () => {
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500 pt-2.5 border-t border-slate-100">
             <span className="flex items-center gap-1 text-emerald-600 font-bold">
-              <TrendingUp className="h-3.5 w-3.5" /> Dữ liệu thực theo kỳ hiện tại
+              <TrendingUp className="h-3.5 w-3.5" />
+              {monthlyRevenue === 0 && totalRevenue > 0
+                ? 'Tháng này chưa có đơn'
+                : 'Dữ liệu thực theo kỳ hiện tại'}
+            </span>
+            <span className="font-mono font-semibold text-slate-600">
+              Tổng: {formatCurrency(totalRevenue)}
             </span>
           </div>
         </div>

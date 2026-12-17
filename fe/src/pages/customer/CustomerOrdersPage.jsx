@@ -456,7 +456,7 @@ export const CustomerOrdersPage = () => {
                                 {order.order_code || `RP-#${order.id}`}
                               </span>
                               <span className="text-[11px] text-slate-400 mt-0.5">
-                                {order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Mới đây'}
+                                {(order.created_at || order.createdAt) ? new Date(order.created_at || order.createdAt).toLocaleDateString('vi-VN') : 'Mới đây'}
                               </span>
                             </div>
                           </td>
@@ -581,7 +581,7 @@ export const CustomerOrdersPage = () => {
                         </span>
                         <span className="text-xs text-slate-500 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          Tiếp nhận: {order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Mới đây'}
+                          Tiếp nhận: {(order.created_at || order.createdAt) ? new Date(order.created_at || order.createdAt).toLocaleDateString('vi-VN') : 'Mới đây'}
                         </span>
                         {order.expected_completion && (
                           <span className="text-xs text-blue-700 font-semibold flex items-center gap-1 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
@@ -881,7 +881,7 @@ export const CustomerOrdersPage = () => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Ngày tiếp nhận: {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString('vi-VN') : 'N/A'}
+                  Ngày tiếp nhận: {(selectedOrder.created_at || selectedOrder.createdAt) ? new Date(selectedOrder.created_at || selectedOrder.createdAt).toLocaleString('vi-VN') : 'N/A'}
                 </p>
               </div>
               <button

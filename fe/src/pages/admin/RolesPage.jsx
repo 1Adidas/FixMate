@@ -110,7 +110,7 @@ export const RolesPage = () => {
   const filteredPermissions = permissions.filter((p) => {
     if (!searchPerm.trim()) return true;
     const q = searchPerm.toLowerCase();
-    const code = (p.permission_code || p.name || '').toLowerCase();
+    const code = (p.permission_name || p.permission_code || p.name || '').toLowerCase();
     const desc = (p.description || '').toLowerCase();
     return code.includes(q) || desc.includes(q);
   });
@@ -265,7 +265,7 @@ export const RolesPage = () => {
                 >
                   <div className="pr-2 space-y-0.5">
                     <span className="font-mono text-xs font-bold text-slate-900 block">
-                      {perm.permission_code || perm.name}
+                      {perm.permission_name || perm.permission_code || perm.name}
                     </span>
                     <p className="text-xs text-slate-500 leading-snug">
                       {perm.description || 'Cho phép truy cập và thao tác chức năng'}

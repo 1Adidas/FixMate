@@ -19,8 +19,8 @@ router.get('/technicians/workload', checkRole(['Admin']), userCtrl.getTechnician
 // GET /api/users/:id  (Admin xem chi tiết)
 router.get('/:id', checkRole(['Admin']), userCtrl.getUserById);
 
-// POST /api/users  (Admin tạo tài khoản mới)
-router.post('/', checkRole(['Admin']), userCtrl.createUser);
+// POST /api/users  (Admin tạo tài khoản bất kỳ; Technician chỉ được tạo tài khoản Khách hàng)
+router.post('/', checkRole(['Admin', 'Technician']), userCtrl.createUser);
 
 // PUT /api/users/:id  (Admin cập nhật tài khoản)
 router.put('/:id', checkRole(['Admin']), userCtrl.updateUser);

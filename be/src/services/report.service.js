@@ -195,26 +195,54 @@ const getDashboard = async () => {
   const today     = new Date();
   const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
-  const totalOrders   = await RepairOrder.count();
-  const monthlyOrders = await RepairOrder.count({ where: { created_at: { [Op.gte]: thisMonth } } });
+  const [
+    totalOrders,
+    monthlyOrders,
+    completedOrders,
+    inProgressOrders,
+    pendingOrders,
+    monthlyRevenue,
+    totalRevenue,
+    totalCustomers,
+    totalTechnicians,
+    activeTechnicians,
+  ] = await Promise.all([
+    RepairOrder.count(),
+    RepairOrder.count({ where: { created_at: { [Op.gte]: thisMonth } } }),
+    RepairOrder.count({ where: { status_id: { [Op.in]: [6, 7] } } }),
+    RepairOrder.count({ where: { status_id: { [Op.in]: [2, 3, 4, 5] } } }),
+    RepairOrder.count({ where: { status_id: 1 } }),
+    RepairOrder.findOne({
+      where: { status_id: { [Op.in]: [6, 7] }, created_at: { [Op.gte]: thisMonth } },
+      attributes: [[fn('COALESCE', fn('SUM', col('total_cost')), 0), 'total']],
+      raw: true,
+    }),
+    RepairOrder.findOne({
+      where: { status_id: { [Op.in]: [6, 7] } },
+      attributes: [[fn('COALESCE', fn('SUM', col('total_cost')), 0), 'total']],
+      raw: true,
+    }),
+    User.count({ where: { role_id: 3 } }),
+    User.count({ where: { role_id: 2 } }),
+    User.count({ where: { role_id: 2, is_active: true } }),
+  ]);
 
-  const monthlyRevenue = await RepairOrder.findOne({
-    where: { status_id: { [Op.in]: [6, 7] }, created_at: { [Op.gte]: thisMonth } },
-    attributes: [[fn('COALESCE', fn('SUM', col('total_cost')), 0), 'total']],
-    raw: true,
-  });
-
-  const pendingOrders  = await RepairOrder.count({ where: { status_id: 1 } });
-  const totalCustomers = await User.count({ where: { role_id: 3 } });
-  const totalTechnicians = await User.count({ where: { role_id: 2 } });
+  const summary = {
+    total_orders:       totalOrders,
+    completed_orders:   completedOrders,
+    in_progress_orders: inProgressOrders,
+    pending_orders:     pendingOrders,
+    monthly_orders:     monthlyOrders,
+    monthly_revenue:    parseFloat(monthlyRevenue?.total || 0),
+    total_revenue:      parseFloat(totalRevenue?.total || 0),
+    total_customers:    totalCustomers,
+    total_technicians:  totalTechnicians,
+    active_technicians: activeTechnicians,
+  };
 
   return {
-    total_orders:      totalOrders,
-    monthly_orders:    monthlyOrders,
-    monthly_revenue:   parseFloat(monthlyRevenue?.total || 0),
-    pending_orders:    pendingOrders,
-    total_customers:   totalCustomers,
-    total_technicians: totalTechnicians,
+    ...summary,
+    summary,
   };
 };
 

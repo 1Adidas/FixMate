@@ -680,6 +680,26 @@ const restoreOrderSparePartsStock = async (orderId, transaction) => {
   }
 };
 
+const resolveRoleName = (userOrRole) => {
+  if (!userOrRole) return '';
+  if (typeof userOrRole === 'string') return userOrRole;
+  if (typeof userOrRole.role === 'string') return userOrRole.role;
+  if (userOrRole.role?.role_name) return userOrRole.role.role_name;
+  if (Number(userOrRole.role_id) === 1) return 'Admin';
+  if (Number(userOrRole.role_id) === 2) return 'Technician';
+  if (Number(userOrRole.role_id) === 3) return 'Customer';
+  return '';
+};
+
+const assertTechnicianAssigned = (order, actorRole, actorUserId) => {
+  const roleName = resolveRoleName(actorRole);
+  if (roleName === 'Technician' && Number(order.technician_id) !== Number(actorUserId)) {
+    const err = new Error('Bạn không được phân công xử lý đơn sửa chữa này');
+    err.statusCode = 403;
+    throw err;
+  }
+};
+
 // ======================================================
 // CẬP NHẬT TRẠNG THÁI (TC-10 State Machine, TC-11 Hoàn kho khi hủy, TC-14 Bảo hành)
 // ======================================================
@@ -708,11 +728,7 @@ const updateOrderStatus = async (orderId, data, changedByUserId, actorRole = nul
     }
 
     // FUNC-CNTD04: Kỹ thuật viên chỉ được cập nhật trạng thái đơn được phân công cho chính mình
-    if (actorRole === 'Technician' && Number(order.technician_id) !== Number(changedByUserId)) {
-      const err = new Error('Bạn không được phân công xử lý đơn sửa chữa này');
-      err.statusCode = 403;
-      throw err;
-    }
+    assertTechnicianAssigned(order, actorRole, changedByUserId);
 
     // TC-10: Kiểm tra luồng chuyển trạng thái hợp lệ
     validateStatusTransition(order.status_id, targetStatusId);
@@ -794,7 +810,7 @@ const updateOrderStatus = async (orderId, data, changedByUserId, actorRole = nul
 // ======================================================
 // THÊM DỊCH VỤ VÀ LINH KIỆN VÀO ĐƠN (TC-06 Giữ Giảm giá/VAT, TC-12 Row Lock chống race condition)
 // ======================================================
-const addOrderItems = async (orderId, data) => {
+const addOrderItems = async (orderId, data, actorUserId = null, actorRole = null) => {
   const { services = [], spare_parts = [] } = data;
 
   const transaction = await sequelize.transaction();
@@ -809,6 +825,7 @@ const addOrderItems = async (orderId, data) => {
       err.statusCode = 404;
       throw err;
     }
+    assertTechnicianAssigned(order, actorRole, actorUserId);
     if ([7, 8].includes(Number(order.status_id))) {
       const err = new Error('Không thể thêm dịch vụ hoặc linh kiện cho đơn đã bàn giao hoặc đã hủy');
       err.statusCode = 400;
@@ -925,7 +942,7 @@ const addOrderItems = async (orderId, data) => {
 /**
  * Xóa dịch vụ khỏi đơn hàng & tính lại chi phí (TC-06: giữ giảm giá & VAT)
  */
-const removeOrderService = async (orderId, serviceId) => {
+const removeOrderService = async (orderId, serviceId, actorUserId = null, actorRole = null) => {
   const transaction = await sequelize.transaction();
   try {
     const order = await RepairOrder.findByPk(orderId, {
@@ -937,6 +954,7 @@ const removeOrderService = async (orderId, serviceId) => {
       err.statusCode = 404;
       throw err;
     }
+    assertTechnicianAssigned(order, actorRole, actorUserId);
     if ([7, 8].includes(Number(order.status_id))) {
       const err = new Error('Không thể chỉnh sửa đơn đã bàn giao hoặc đã hủy');
       err.statusCode = 400;
@@ -984,7 +1002,7 @@ const removeOrderService = async (orderId, serviceId) => {
 /**
  * Xóa linh kiện khỏi đơn hàng, hoàn trả tồn kho (có row lock) & tính lại chi phí (TC-06: giữ giảm giá & VAT)
  */
-const removeOrderSparePart = async (orderId, partId) => {
+const removeOrderSparePart = async (orderId, partId, actorUserId = null, actorRole = null) => {
   const transaction = await sequelize.transaction();
   try {
     const order = await RepairOrder.findByPk(orderId, {
@@ -996,6 +1014,7 @@ const removeOrderSparePart = async (orderId, partId) => {
       err.statusCode = 404;
       throw err;
     }
+    assertTechnicianAssigned(order, actorRole, actorUserId);
     if ([7, 8].includes(Number(order.status_id))) {
       const err = new Error('Không thể chỉnh sửa đơn đã bàn giao hoặc đã hủy');
       err.statusCode = 400;
@@ -1209,7 +1228,7 @@ const assertNonNegativeNumber = (value, label) => {
   return parsed;
 };
 
-const updateCostAndTime = async (orderId, data, updaterId) => {
+const updateCostAndTime = async (orderId, data, updaterId, actorRole = null) => {
   const { total_cost, expected_completion, note } = data;
   const order = await RepairOrder.findByPk(orderId);
   if (!order) {
@@ -1217,6 +1236,7 @@ const updateCostAndTime = async (orderId, data, updaterId) => {
     err.statusCode = 404;
     throw err;
   }
+  assertTechnicianAssigned(order, actorRole, updaterId);
   if ([7, 8].includes(Number(order.status_id))) {
     const err = new Error('Không thể cập nhật đơn đã bàn giao hoặc đã hủy');
     err.statusCode = 400;
@@ -1349,6 +1369,7 @@ const completeOrder = async (orderId, body, currentUser) => {
       err.statusCode = 404;
       throw err;
     }
+    assertTechnicianAssigned(order, currentUser, currentUser?.id);
 
     // Kiểm tra trạng thái hợp lệ TRƯỚC khi thay đổi bất kỳ dữ liệu nào
     validateStatusTransition(order.status_id, 6);
@@ -1478,6 +1499,7 @@ const deliverOrder = async (orderId, rawBody, currentUser) => {
       err.statusCode = 404;
       throw err;
     }
+    assertTechnicianAssigned(lockedOrder, currentUser, currentUser?.id);
 
     if ([7, 8].includes(Number(lockedOrder.status_id))) {
       const err = new Error('Đơn hàng đã được bàn giao hoặc đã hủy trước đó');

@@ -94,6 +94,8 @@ export const NotificationDetailModal = () => {
         navigate('/admin/orders');
       } else if (role === 'Technician') {
         navigate('/tech/tasks');
+      } else if (role === 'Customer') {
+        navigate('/customer/orders');
       }
     }
   };

@@ -184,9 +184,13 @@ export default function AIChatWidgetV2() {
         .slice(-8)
         .map(m => ({ role: m.role, content: m.content }));
 
+      const token = localStorage.getItem('repair_token');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const resp = await fetch(AI_CHAT_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: msg,
           session_id: sessionId,
@@ -250,7 +254,9 @@ export default function AIChatWidgetV2() {
     setInput('');
     setLoading(false);
     if (sessionId) {
-      fetch(`${API_BASE}/api/ai/session/${sessionId}`, { method: 'DELETE' }).catch(() => {});
+      const token = localStorage.getItem('repair_token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      fetch(`${API_ORIGIN}/api/ai/session/${sessionId}`, { method: 'DELETE', headers }).catch(() => {});
     }
   };
 

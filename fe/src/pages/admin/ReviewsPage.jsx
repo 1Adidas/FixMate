@@ -114,8 +114,8 @@ export const ReviewsPage = () => {
 
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
-      const name = (r.Customer?.full_name || r.User?.full_name || '').toLowerCase();
-      const code = (r.RepairOrder?.order_code || `${r.order_id}`).toLowerCase();
+      const name = (r.customer?.full_name || r.Customer?.full_name || r.User?.full_name || '').toLowerCase();
+      const code = (r.order?.order_code || r.RepairOrder?.order_code || `${r.order_id}`).toLowerCase();
       const comment = (r.comment || r.content || '').toLowerCase();
       if (!name.includes(q) && !code.includes(q) && !comment.includes(q)) return false;
     }
@@ -311,19 +311,19 @@ export const ReviewsPage = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-100 shrink-0">
-                    {(item.Customer?.full_name || item.User?.full_name || 'K').charAt(0)}
+                    {(item.customer?.full_name || item.Customer?.full_name || item.User?.full_name || 'K').charAt(0)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-xs text-slate-900">
-                        {item.Customer?.full_name || item.User?.full_name || 'Khách hàng'}
+                        {item.customer?.full_name || item.Customer?.full_name || item.User?.full_name || 'Khách hàng'}
                       </span>
                       <span className="font-mono text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                        #{item.RepairOrder?.order_code || item.order_id}
+                        #{item.order?.order_code || item.RepairOrder?.order_code || item.order_id}
                       </span>
                     </div>
                     <span className="text-[11px] text-slate-400">
-                      {item.Customer?.phone || item.Customer?.email || item.User?.email || 'Khách hàng thành viên'}
+                      {item.customer?.phone || item.customer?.email || item.Customer?.phone || item.Customer?.email || item.User?.email || 'Khách hàng thành viên'}
                     </span>
                   </div>
                 </div>
@@ -372,8 +372,8 @@ export const ReviewsPage = () => {
         isOpen={replyModalOpen}
         onClose={() => setReplyModalOpen(false)}
         maxWidth="max-w-lg"
-        title={`Phản Hồi Đánh Giá Đơn #${selectedReview?.RepairOrder?.order_code || selectedReview?.order_id}`}
-        description={`Khách hàng: ${selectedReview?.Customer?.full_name || selectedReview?.User?.full_name || 'Khách hàng'}`}
+        title={`Phản Hồi Đánh Giá Đơn #${selectedReview?.order?.order_code || selectedReview?.RepairOrder?.order_code || selectedReview?.order_id}`}
+        description={`Khách hàng: ${selectedReview?.customer?.full_name || selectedReview?.Customer?.full_name || selectedReview?.User?.full_name || 'Khách hàng'}`}
       >
         <form onSubmit={handleSaveReply} className="space-y-4">
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">

@@ -89,7 +89,7 @@ def load_technicians() -> List[Dict]:
         FROM users u
         LEFT JOIN repair_orders ro ON ro.technician_id = u.id
             AND ro.status_id NOT IN (7, 8)
-        WHERE u.role_id = 2
+        WHERE u.role_id = 2 AND u.is_active = 1
         GROUP BY u.id, u.full_name, u.phone, u.email
         ORDER BY active_orders ASC
     """)
@@ -332,7 +332,7 @@ def get_available_technicians() -> List[Dict]:
         FROM users u
         LEFT JOIN repair_orders ro ON ro.technician_id = u.id
             AND ro.status_id NOT IN (7, 8)
-        WHERE u.role_id = 2
+        WHERE u.role_id = 2 AND u.is_active = 1
         GROUP BY u.id, u.full_name, u.phone
         ORDER BY active_orders ASC
     """)
@@ -400,7 +400,7 @@ def create_booking(
     category_name = category_rows[0]['category_name'] if category_rows else ""
 
     # Thuật toán AI lựa chọn kỹ thuật viên phù hợp nhất
-    technicians = query_db("SELECT id, full_name, email, phone FROM users WHERE role_id = 2 ORDER BY id ASC")
+    technicians = query_db("SELECT id, full_name, email, phone FROM users WHERE role_id = 2 AND is_active = 1 ORDER BY id ASC")
     best_tech = None
 
     if technicians:

@@ -38,14 +38,17 @@ const getUserById = async (req, res, next) => {
 
 const createUser = async (req, res, next) => {
   try {
-    const user = await userSvc.createUser(req.body);
+    const actorRole = typeof req.user?.role === 'string'
+      ? req.user.role
+      : (req.user?.role?.role_name || '');
+    const user = await userSvc.createUser(req.body, actorRole);
     return createdResponse(res, 'Tạo tài khoản thành công', user);
   } catch (err) { next(err); }
 };
 
 const updateUser = async (req, res, next) => {
   try {
-    const user = await userSvc.updateUser(req.params.id, req.body);
+    const user = await userSvc.updateUser(req.params.id, req.body, req.user.id);
     return successResponse(res, 'Cập nhật tài khoản thành công', user);
   } catch (err) { next(err); }
 };
