@@ -33,10 +33,11 @@ Tài liệu này tổng hợp đầy đủ quy trình chạy **Frontend + Backen
 ## 2. Chạy AI Service (`FixMate/ai`) — *(nếu bật AI Chatbot)*
 
 1. Đảm bảo **Ollama** đang chạy trên máy (nếu dùng LLM local, ví dụ `qwen2.5:1.5b`).
-2. Mở **Terminal 1** tại `FixMate/ai`:
+2. Đảm bảo `ai/.venv` đã được tạo và cài dependencies theo `ai/README.md`.
+3. Mở **Terminal 1** tại `D:\KLTN\ai`:
    ```powershell
-   cd "D:\CODE KTLN\FixMate\ai"
-   python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+   cd "D:\KLTN\ai"
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
    ```
 
 ---

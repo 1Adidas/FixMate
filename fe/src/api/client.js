@@ -33,6 +33,10 @@ api.interceptors.response.use(
     return response.data;
   },
   (error) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
     if (error.response && error.response.status === 401) {
       // Token hết hạn hoặc không hợp lệ -> dispatch event để AuthContext xử lý
       // Dùng custom event thay vì window.location.href để tránh full page reload

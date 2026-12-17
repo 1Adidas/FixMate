@@ -12,9 +12,16 @@ FE (React) ←→ BE (Node.js :5000) ←proxy→ AI Service (Python FastAPI :800
 ## 🚀 Khởi động
 
 ### 1. Cài đặt dependencies
-```bash
-pip install -r requirements.txt
+```powershell
+# Tạo môi trường ảo nếu chưa có
+if (-not (Test-Path .venv\Scripts\python.exe)) { python -m venv .venv }
 ```
+
+- Python 3.11/3.12: cài từ `requirements.txt`:
+  ```powershell
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  ```
+- Python 3.13/3.14: dùng lệnh cài package tương thích ở `../README.md`, Bước 5; file requirements đang ghim bản Pydantic cũ.
 
 ### 2. (Tùy chọn) Cài Ollama và model LLM
 ```bash
@@ -24,10 +31,12 @@ ollama pull qwen2.5:1.5b  # Model nhẹ, nhanh (~1GB)
 ```
 
 ### 3. Khởi động AI Service
-```bash
-python main.py
-# Hoặc:
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```powershell
+# Luôn chạy bằng Python trong .venv
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# Hoặc chạy entry point
+.\.venv\Scripts\python.exe main.py
 ```
 
 ### 4. Windows: Click đúp vào start.bat

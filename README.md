@@ -271,7 +271,7 @@ Cài đặt thư viện và chạy server:
 pip install -r requirements.txt
 
 # Nếu dùng Python 3.13 / 3.14 (tránh lỗi build pydantic==2.9.2):
-pip install fastapi "uvicorn[standard]" pymysql python-dotenv pydantic httpx python-multipart PyPDF2 docx2txt requests chromadb google-genai langchain-core langchain-google-genai
+pip install fastapi "uvicorn[standard]" pymysql python-dotenv pydantic httpx python-multipart PyPDF2 docx2txt requests chromadb "tokenizers<1.0.0" google-genai langchain-core langchain-google-genai
 
 # Khởi chạy AI Service:
 python main.py
@@ -324,7 +324,9 @@ Sau khi import `repair_system_db.sql`, bạn có thể đăng nhập tại `http
    - Chạy một lần lệnh sau trong PowerShell: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, sau đó kích hoạt lại `.venv`.
 4. **Chatbot phản hồi chậm hoặc báo chưa kết nối LLM**
    - Kiểm tra xem Terminal 2 (`ai`, port `8000`) đã chạy chưa. Nếu muốn phản hồi sinh tự nhiên bằng LLM, hãy chạy `ollama serve` và đảm bảo đã `ollama pull qwen2.5:1.5b`.
-5. **Admin không thể upload/đồng bộ tài liệu tri thức AI (lỗi 401/503)**
+5. **Chroma cảnh báo `Tokenizer` không có `enable_truncation` khi đồng bộ vector**
+   - Bản Tokenizers 1.x đã bỏ API mà embedder ONNX của Chroma đang dùng. Trong `ai`, chạy `.\.venv\Scripts\python.exe -m pip install "tokenizers<1.0.0"` rồi khởi động lại AI Service.
+6. **Admin không thể upload/đồng bộ tài liệu tri thức AI (lỗi 401/503)**
    - Đảm bảo `AI_INTERNAL_API_KEY` trong `be/.env` và `ai/.env` có giá trị giống hệt nhau và không để trống.
 
 ---

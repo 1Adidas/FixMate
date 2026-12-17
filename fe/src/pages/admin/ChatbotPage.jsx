@@ -70,8 +70,13 @@ export const ChatbotPage = () => {
 
     setBotThinking(true);
     try {
-      const res = await chatbotApi.sendMessage(userText, sessionId);
+      const history = messages.slice(-8).map((message) => ({
+        role: message.sender === 'user' ? 'user' : 'assistant',
+        content: message.text,
+      }));
+      const res = await chatbotApi.sendMessage(userText, sessionId, history);
       const reply =
+        res?.reply ||
         res?.fulfillmentText ||
         res?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
         res?.payload?.data?.reply ||

@@ -7,10 +7,7 @@ import {
   MapPin, MessageSquare, Wrench, ArrowUpRight,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
-import { API_ORIGIN } from '../../api/client';
-
-// ─── Config ──────────────────────────────────────────────────────────────────
-const AI_CHAT_ENDPOINT = `${API_ORIGIN}/api/ai/chat`;
+import { aiApi } from '../../api/ai.api';
 
 // ─── Quick Suggestions (Compact with Lucide icons) ───────────────────────────
 const SUGGESTIONS = [
@@ -184,23 +181,9 @@ export default function AIChatWidgetV2() {
         .slice(-8)
         .map(m => ({ role: m.role, content: m.content }));
 
-      const token = localStorage.getItem('repair_token');
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
-
-      const resp = await fetch(AI_CHAT_ENDPOINT, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          message: msg,
-          session_id: sessionId,
-          history,
-        }),
+      const data = await aiApi.sendMessage(msg, sessionId, history, {
         signal: abortRef.current.signal,
       });
-
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
 
       // Save session ID
       if (data.session_id && !sessionId) {
@@ -223,7 +206,7 @@ export default function AIChatWidgetV2() {
         setUnread(prev => prev + 1);
       }
     } catch (err) {
-      if (err.name !== 'AbortError') {
+      if (err.name !== 'AbortError' && err.name !== 'CanceledError') {
         const isNetworkErr = err.message?.includes('fetch') || err.message?.includes('network') || err.message?.includes('Failed');
         const errMsg = {
           id: Date.now() + 1,
@@ -254,9 +237,7 @@ export default function AIChatWidgetV2() {
     setInput('');
     setLoading(false);
     if (sessionId) {
-      const token = localStorage.getItem('repair_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      fetch(`${API_ORIGIN}/api/ai/session/${sessionId}`, { method: 'DELETE', headers }).catch(() => {});
+      aiApi.clearSession(sessionId).catch(() => {});
     }
   };
 

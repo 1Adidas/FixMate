@@ -320,6 +320,68 @@ class LLMService:
             if top_score > 40 and top_src == "document_file":
                 return self._context_only_response(prompt, context_docs, ctx)
 
+        # ── 6. LLM for complex/conversational queries with low RAG confidence ──
+        # 6a. Try LangChain + Gemini API (round-robin across configured keys)
+        gemini_reply = await self._generate_with_gemini_langchain(prompt, context_docs, history, ctx)
+        if gemini_reply:
+            return self._postprocess_reply(gemini_reply, prompt, context_docs, ctx)
+
+        # 6b. Fallback to local Ollama LLM
+        is_available = await self.check_availability()
+
+        if not is_available:
+            return self._context_only_response(prompt, context_docs, ctx)
+
+        # Build messages for Ollama with slim context
+        context_str = build_context_block(context_docs)
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+        hints = []
+        if ctx.device_model: hints.append(f"Thiết bị: {ctx.device_model}")
+        if ctx.issue_category: hints.append(f"Vấn đề: {ctx.issue_category}")
+        if hints:
+            messages.append({"role": "system",
+                             "content": f"[Ngữ cảnh: {' | '.join(hints)}]"})
+
+        if context_str:
+            messages.append({"role": "system",
+                             "content": f"[DỮ LIỆU CSDL]:\n{context_str}"})
+
+        for h in (history or [])[-3:]:
+            messages.append({"role": h["role"], "content": h["content"]})
+        messages.append({"role": "user", "content": prompt})
+
+        model = self.active_model or self.model
+        try:
+            async with httpx.AsyncClient(timeout=18.0) as client:
+                resp = await client.post(
+                    f"{self.base_url}/api/chat",
+                    json={
+                        "model": model,
+                        "keep_alive": "24h",
+                        "messages": messages,
+                        "stream": False,
+                        "options": {
+                            "temperature": 0.20,
+                            "top_p": 0.85,
+                            "num_thread": 4,
+                            "num_ctx": 1024,
+                            "num_predict": 150,
+                            "stop": ["\n\n\n", "Khách:", "User:", "Customer:", "Human:"]
+                        }
+                    }
+                )
+
+                if resp.status_code == 200:
+                    reply = resp.json().get("message", {}).get("content", "").strip()
+                    if reply:
+                        return self._postprocess_reply(reply, prompt, context_docs, ctx)
+
+        except Exception as e:
+            logger.warning(f"LLM error ({model}): {type(e).__name__}. Using context fallback.")
+
+        return self._context_only_response(prompt, context_docs, ctx)
+
     def _postprocess_reply(self, reply: str, prompt: str, context_docs: List[Dict], ctx) -> str:
         """Normalize pronouns, strip Chinese/robotic boilerplate, ensure clean ending."""
         chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', reply))
@@ -442,68 +504,6 @@ class LLMService:
                 )
 
         return None
-
-        # ── 6. LLM for complex/conversational queries with low RAG confidence ──
-        # 6a. Try LangChain + Gemini API (round-robin across configured keys)
-        gemini_reply = await self._generate_with_gemini_langchain(prompt, context_docs, history, ctx)
-        if gemini_reply:
-            return self._postprocess_reply(gemini_reply, prompt, context_docs, ctx)
-
-        # 6b. Fallback to local Ollama LLM
-        is_available = await self.check_availability()
-
-        if not is_available:
-            return self._context_only_response(prompt, context_docs, ctx)
-
-        # Build messages for Ollama with slim context
-        context_str = build_context_block(context_docs)
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-
-        hints = []
-        if ctx.device_model: hints.append(f"Thiết bị: {ctx.device_model}")
-        if ctx.issue_category: hints.append(f"Vấn đề: {ctx.issue_category}")
-        if hints:
-            messages.append({"role": "system",
-                             "content": f"[Ngữ cảnh: {' | '.join(hints)}]"})
-
-        if context_str:
-            messages.append({"role": "system",
-                             "content": f"[DỮ LIỆU CSDL]:\n{context_str}"})
-
-        for h in (history or [])[-3:]:
-            messages.append({"role": h["role"], "content": h["content"]})
-        messages.append({"role": "user", "content": prompt})
-
-        model = self.active_model or self.model
-        try:
-            async with httpx.AsyncClient(timeout=18.0) as client:
-                resp = await client.post(
-                    f"{self.base_url}/api/chat",
-                    json={
-                        "model": model,
-                        "keep_alive": "24h",
-                        "messages": messages,
-                        "stream": False,
-                        "options": {
-                            "temperature": 0.20,
-                            "top_p": 0.85,
-                            "num_thread": 4,
-                            "num_ctx": 1024,
-                            "num_predict": 150,
-                            "stop": ["\n\n\n", "Khách:", "User:", "Customer:", "Human:"]
-                        }
-                    }
-                )
-
-                if resp.status_code == 200:
-                    reply = resp.json().get("message", {}).get("content", "").strip()
-                    if reply:
-                        return self._postprocess_reply(reply, prompt, context_docs, ctx)
-
-        except Exception as e:
-            logger.warning(f"LLM error ({model}): {type(e).__name__}. Using context fallback.")
-
-        return self._context_only_response(prompt, context_docs, ctx)
 
     def _context_only_response(self, prompt: str, context_docs: List[Dict], ctx) -> str:
         """

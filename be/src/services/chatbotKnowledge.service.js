@@ -3,6 +3,7 @@
 const { Op, fn, col } = require('sequelize');
 const { ChatbotKnowledge, ChatHistory, User } = require('../models');
 const { getPagination, buildPaginationMeta } = require('../utils/pagination');
+const { refreshAiKnowledge } = require('../utils/aiKnowledgeSync');
 
 /**
  * Lấy danh sách tri thức FAQ chatbot (Admin)
@@ -60,11 +61,13 @@ const createKnowledge = async (data) => {
     throw err;
   }
 
-  return ChatbotKnowledge.create({
+  const item = await ChatbotKnowledge.create({
     intent:           intent.trim(),
     question_pattern: questionPattern ? questionPattern.trim() : null,
     answer_text:      answerText.trim(),
   });
+  await refreshAiKnowledge();
+  return item;
 };
 
 /**
@@ -80,7 +83,9 @@ const updateKnowledge = async (id, data) => {
   if (a !== undefined) updateData.answer_text = a.trim();
 
   await item.update(updateData);
-  return item.reload();
+  await item.reload();
+  await refreshAiKnowledge();
+  return item;
 };
 
 /**
@@ -89,6 +94,7 @@ const updateKnowledge = async (id, data) => {
 const deleteKnowledge = async (id) => {
   const item = await getKnowledgeById(id);
   await item.destroy();
+  await refreshAiKnowledge();
   return { message: 'Đã xóa mục tri thức thành công' };
 };
 

@@ -54,7 +54,7 @@ export const CustomerSupportPage = () => {
   };
 
   // Generate or get session ID
-  const [sessionId] = useState(() => {
+  const [sessionId, setSessionId] = useState(() => {
     let s = sessionStorage.getItem('fixmate_chat_session');
     if (!s) {
       s = `cust-session-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
@@ -89,8 +89,16 @@ export const CustomerSupportPage = () => {
     setLoading(true);
 
     try {
-      const res = await chatbotApi.sendMessage(text, sessionId);
+      const history = messages
+        .filter((message) => message.id !== 'welcome' && message.id !== 'welcome-reset')
+        .slice(-8)
+        .map((message) => ({
+          role: message.sender === 'user' ? 'user' : 'assistant',
+          content: message.text,
+        }));
+      const res = await chatbotApi.sendMessage(text, sessionId, history);
       const botReply =
+        res?.reply ||
         res?.fulfillmentText ||
         res?.fulfillmentMessages?.[0]?.text?.text?.[0] ||
         res?.payload?.data?.reply ||
@@ -181,6 +189,10 @@ export const CustomerSupportPage = () => {
 
             <button
               onClick={() => {
+                chatbotApi.clearSession(sessionId).catch(() => {});
+                const newSessionId = `cust-session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                sessionStorage.setItem('fixmate_chat_session', newSessionId);
+                setSessionId(newSessionId);
                 setMessages([
                   {
                     id: 'welcome-reset',

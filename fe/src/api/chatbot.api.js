@@ -1,9 +1,11 @@
 import api from './client';
+import { aiApi } from './ai.api';
 
 export const chatbotApi = {
-  // Test chat trực tiếp với Bot
-  sendMessage: (message, sessionId) =>
-    api.post('/chatbot', { message, session_id: sessionId }),
+  // All chat surfaces use the same RAG + Agent AI pipeline.
+  sendMessage: (message, sessionId, history = [], options = {}) =>
+    aiApi.sendMessage(message, sessionId, history, options),
+  clearSession: (sessionId) => aiApi.clearSession(sessionId),
   // Quản lý tri thức FAQ cho Bot
   getKnowledge: (params) => api.get('/chatbot-knowledge', { params }),
   createKnowledge: (data) => api.post('/chatbot-knowledge', data),

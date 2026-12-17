@@ -8,5 +8,12 @@ echo   Endpoint: http://localhost:8000
 echo ===================================================
 echo.
 
-python main.py
+if not exist ".venv\Scripts\python.exe" (
+    echo Python virtual environment not found.
+    echo Follow README.md to create .venv and install dependencies first.
+    pause
+    exit /b 1
+)
+
+".venv\Scripts\python.exe" main.py
 
