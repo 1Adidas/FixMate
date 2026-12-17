@@ -524,13 +524,20 @@ async def pull_llm_model(background_tasks: BackgroundTasks):
 
 @app.get("/llm/status", dependencies=[Depends(verify_admin_access)])
 async def get_llm_status():
-    """Check LLM availability"""
+    """Check LLM availability (Gemini LangChain + Ollama fallback)"""
     available = await llm_service.check_availability()
+    gemini_keys_count = len(llm_service.gemini_keys)
     return {
-        "available": available,
-        "model": llm_service.active_model or settings.OLLAMA_MODEL,
+        "available": available or gemini_keys_count > 0,
+        "ollama_available": available,
+        "model": settings.GEMINI_MODEL if gemini_keys_count > 0 else (llm_service.active_model or settings.OLLAMA_MODEL),
         "target_model": settings.OLLAMA_MODEL,
-        "base_url": settings.OLLAMA_BASE_URL
+        "base_url": settings.OLLAMA_BASE_URL,
+        "langchain_gemini": {
+            "enabled": gemini_keys_count > 0,
+            "model": settings.GEMINI_MODEL,
+            "keys_configured": gemini_keys_count,
+        },
     }
 
 
@@ -544,9 +551,16 @@ async def health_check():
         "status": "healthy",
         "service": "FixMate AI",
         "version": "1.0.0",
+        "llm": {
+            "langchain_gemini_keys": len(llm_service.gemini_keys),
+            "gemini_model": settings.GEMINI_MODEL,
+            "ollama_fallback_model": settings.OLLAMA_MODEL,
+        },
         "rag": {
             "initialized": rag_stats.get("initialized", False),
-            "documents": rag_stats.get("total_documents", 0)
+            "documents": rag_stats.get("total_documents", 0),
+            "vector_db": rag_stats.get("vector_db", "ChromaDB"),
+            "chroma_vectors": rag_stats.get("chroma_vectors", 0),
         }
     }
 

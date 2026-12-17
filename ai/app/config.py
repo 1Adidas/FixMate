@@ -22,9 +22,23 @@ class Settings:
     AI_PORT: int = int(os.getenv("AI_PORT", "8000"))
     AI_HOST: str = os.getenv("AI_HOST", "0.0.0.0")
 
-    # Ollama LLM
+    # Ollama LLM (Local fallback)
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
+
+    # Gemini LLM via LangChain (Multi-key round-robin rotation)
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    GEMINI_API_KEYS: list = [
+        k.strip()
+        for k in (
+            os.getenv("GEMINI_API_KEYS", "")
+            or os.getenv("GEMINI_API_KEY", "")
+        ).split(",")
+        if k.strip()
+    ]
+
+    # ChromaDB Vector Store
+    CHROMA_PERSIST_DIR: str = str(Path(__file__).resolve().parent.parent / "data" / "chroma_db")
 
 
     # BE API

@@ -151,6 +151,11 @@ class LLMService:
         self._available: Optional[bool] = None
         self._last_checked: float = 0.0
         self._has_autostarted: bool = False
+        # Multi-key Gemini round-robin state
+        self.gemini_keys: List[str] = list(getattr(settings, "GEMINI_API_KEYS", []) or [])
+        self.gemini_model: str = getattr(settings, "GEMINI_MODEL", "gemini-2.5-flash")
+        self._gemini_index: int = 0
+        self._gemini_cooldowns: Dict[int, float] = {}
 
     def _try_autostart_ollama(self):
         if self._has_autostarted:
@@ -315,14 +320,142 @@ class LLMService:
             if top_score > 40 and top_src == "document_file":
                 return self._context_only_response(prompt, context_docs, ctx)
 
+    def _postprocess_reply(self, reply: str, prompt: str, context_docs: List[Dict], ctx) -> str:
+        """Normalize pronouns, strip Chinese/robotic boilerplate, ensure clean ending."""
+        chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', reply))
+        if chinese_chars > 3:
+            logger.warning(f"LLM output contains Chinese ({chinese_chars} chars), using context fallback.")
+            return self._context_only_response(prompt, context_docs, ctx)
+
+        reply = re.sub(r'\bTôi\b', 'Em', reply)
+        reply = re.sub(r'\btôi\b', 'em', reply)
+        reply = re.sub(r'\bBạn\b', 'Anh/chị', reply)
+        reply = re.sub(r'\bbạn\b', 'anh/chị', reply)
+        reply = re.sub(r'\bquý khách\b', 'anh/chị', reply, flags=re.IGNORECASE)
+        reply = re.sub(r'\bkhách hàng\b', 'anh/chị', reply, flags=re.IGNORECASE)
+        reply = re.sub(r'\bchúng tôi\b', 'bên em', reply, flags=re.IGNORECASE)
+
+        if any(p in reply.lower() for p in ['truy cập dữ liệu cá nhân', 'không thể cung cấp thông tin chi tiết về dịch vụ']):
+            logger.warning("LLM output had robotic privacy refusal, falling back cleanly.")
+            return self._context_only_response(prompt, context_docs, ctx)
+
+        reply = re.sub(
+            r'^(?:Dựa\s+(?:trên|vào)\s+(?:thông tin|dữ liệu)\s+(?:anh/chị|mình)?\s*(?:đã\s*)?(?:cung cấp)?[,:\s]*|Theo\s+thông tin\s+(?:anh/chị|mình)?\s*(?:đã\s*)?(?:cung cấp)?[,:\s]*)',
+            'Dạ ',
+            reply,
+            flags=re.IGNORECASE,
+        ).strip()
+        if reply and not reply.startswith(('Dạ', 'Chào', 'Em ', 'Bên em')):
+            reply = 'Dạ ' + reply[0].lower() + reply[1:] if len(reply) > 1 and not reply[:2].isupper() else 'Dạ ' + reply
+
+        last_p = max(
+            reply.rfind('.'), reply.rfind('!'), reply.rfind('?'),
+            reply.rfind('😊'), reply.rfind('ạ')
+        )
+        if last_p > len(reply) * 0.35:
+            reply = reply[:last_p + 1].strip()
+
+        reply = re.sub(r'[\s,\-–—]+$', '', reply)
+        if not reply.endswith(('.', '!', '?', '😊', 'ạ', 'nhé')):
+            reply += ' ạ!'
+        return reply
+
+    async def _generate_with_gemini_langchain(
+        self,
+        prompt: str,
+        context_docs: List[Dict],
+        history: List[Dict],
+        ctx,
+    ) -> Optional[str]:
+        """Generate response via LangChain ChatGoogleGenerativeAI with multi-key round-robin failover."""
+        if not self.gemini_keys:
+            return None
+
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+        except ImportError as ie:
+            logger.warning(f"LangChain Gemini packages unavailable: {ie}")
+            return None
+
+        context_str = build_context_block(context_docs)
+        system_parts = [SYSTEM_PROMPT]
+        hints = []
+        if ctx.device_model:
+            hints.append(f"Thiết bị: {ctx.device_model}")
+        if ctx.issue_category:
+            hints.append(f"Vấn đề: {ctx.issue_category}")
+        if hints:
+            system_parts.append(f"[Ngữ cảnh: {' | '.join(hints)}]")
+        if context_str:
+            system_parts.append(f"[DỮ LIỆU CSDL]:\n{context_str}")
+
+        lc_messages = [SystemMessage(content="\n\n".join(system_parts))]
+        for h in (history or [])[-4:]:
+            role = (h.get("role") or "").lower()
+            content = str(h.get("content") or "").strip()
+            if not content:
+                continue
+            if role in ("assistant", "bot", "model"):
+                lc_messages.append(AIMessage(content=content))
+            else:
+                lc_messages.append(HumanMessage(content=content))
+        lc_messages.append(HumanMessage(content=prompt))
+
+        total_keys = len(self.gemini_keys)
+        now = time.time()
+
+        for _ in range(total_keys):
+            idx = self._gemini_index % total_keys
+            self._gemini_index = (idx + 1) % total_keys
+
+            cooldown_until = self._gemini_cooldowns.get(idx, 0.0)
+            if now < cooldown_until:
+                continue
+
+            api_key = self.gemini_keys[idx]
+            try:
+                llm = ChatGoogleGenerativeAI(
+                    model=self.gemini_model,
+                    google_api_key=api_key,
+                    temperature=0.2,
+                    max_output_tokens=300,
+                    timeout=15.0,
+                    max_retries=0,
+                )
+                ai_msg = await llm.ainvoke(lc_messages)
+                raw = ai_msg.content if hasattr(ai_msg, "content") else str(ai_msg)
+                if isinstance(raw, list):
+                    raw = " ".join(str(part.get("text", part) if isinstance(part, dict) else part) for part in raw)
+                text = str(raw or "").strip()
+                if text:
+                    logger.info(f"✨ Gemini ({self.gemini_model}) replied via key #{idx + 1}/{total_keys}")
+                    return text
+            except Exception as e:
+                err_lower = str(e).lower()
+                is_auth_err = any(w in err_lower for w in ("api_key", "api key", "invalid", "permission", "403", "401"))
+                cooldown_sec = 300.0 if is_auth_err else 60.0
+                self._gemini_cooldowns[idx] = time.time() + cooldown_sec
+                logger.warning(
+                    f"⚠️ Gemini key #{idx + 1}/{total_keys} failed ({type(e).__name__}); "
+                    f"cooldown {int(cooldown_sec)}s & rotating..."
+                )
+
+        return None
+
         # ── 6. LLM for complex/conversational queries with low RAG confidence ──
+        # 6a. Try LangChain + Gemini API (round-robin across configured keys)
+        gemini_reply = await self._generate_with_gemini_langchain(prompt, context_docs, history, ctx)
+        if gemini_reply:
+            return self._postprocess_reply(gemini_reply, prompt, context_docs, ctx)
+
+        # 6b. Fallback to local Ollama LLM
         is_available = await self.check_availability()
 
         if not is_available:
             return self._context_only_response(prompt, context_docs, ctx)
 
-
-        # Build messages for LLM with slim context
+        # Build messages for Ollama with slim context
         context_str = build_context_block(context_docs)
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -365,46 +498,7 @@ class LLMService:
                 if resp.status_code == 200:
                     reply = resp.json().get("message", {}).get("content", "").strip()
                     if reply:
-                        # Detect & reject Chinese characters (qwen2.5 slips into Chinese)
-                        chinese_chars = len(re.findall(r'[\u4e00-\u9fff]', reply))
-                        if chinese_chars > 3:
-                            logger.warning(f"LLM output contains Chinese ({chinese_chars} chars), using context fallback.")
-                            return self._context_only_response(prompt, context_docs, ctx)
-
-                        # Normalize Vietnamese pronouns
-                        reply = re.sub(r'\bTôi\b', 'Em', reply)
-                        reply = re.sub(r'\btôi\b', 'em', reply)
-                        reply = re.sub(r'\bBạn\b', 'Anh/chị', reply)
-                        reply = re.sub(r'\bbạn\b', 'anh/chị', reply)
-                        reply = re.sub(r'\bquý khách\b', 'anh/chị', reply, flags=re.IGNORECASE)
-                        reply = re.sub(r'\bkhách hàng\b', 'anh/chị', reply, flags=re.IGNORECASE)
-                        reply = re.sub(r'\bchúng tôi\b', 'bên em', reply, flags=re.IGNORECASE)
-
-                        # Strip robotic boilerplate LLM openings & reject hallucinated privacy excuses
-                        if any(p in reply.lower() for p in ['truy cập dữ liệu cá nhân', 'không thể cung cấp thông tin chi tiết về dịch vụ']):
-                            logger.warning("LLM output had robotic privacy refusal, falling back cleanly.")
-                            return self._context_only_response(prompt, context_docs, ctx)
-                        reply = re.sub(
-                            r'^(?:Dựa\s+(?:trên|vào)\s+(?:thông tin|dữ liệu)\s+(?:anh/chị|mình)?\s*(?:đã\s*)?(?:cung cấp)?[,:\s]*|Theo\s+thông tin\s+(?:anh/chị|mình)?\s*(?:đã\s*)?(?:cung cấp)?[,:\s]*)',
-                            'Dạ ',
-                            reply,
-                            flags=re.IGNORECASE,
-                        ).strip()
-                        if reply and not reply.startswith(('Dạ', 'Chào', 'Em ', 'Bên em')):
-                            reply = 'Dạ ' + reply[0].lower() + reply[1:] if len(reply) > 1 and not reply[:2].isupper() else 'Dạ ' + reply
-
-                        # Trim to last complete sentence
-                        last_p = max(
-                            reply.rfind('.'), reply.rfind('!'), reply.rfind('?'),
-                            reply.rfind('😊'), reply.rfind('ạ')
-                        )
-                        if last_p > len(reply) * 0.35:
-                            reply = reply[:last_p + 1].strip()
-
-                        reply = re.sub(r'[\s,\-–—]+$', '', reply)
-                        if not reply.endswith(('.', '!', '?', '😊', 'ạ', 'nhé')):
-                            reply += ' ạ!'
-                        return reply
+                        return self._postprocess_reply(reply, prompt, context_docs, ctx)
 
         except Exception as e:
             logger.warning(f"LLM error ({model}): {type(e).__name__}. Using context fallback.")

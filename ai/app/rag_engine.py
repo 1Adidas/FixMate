@@ -130,16 +130,96 @@ class DirectDatabaseKnowledgeEngine:
         self.documents: List[Dict] = []
         self._initialized = False
         self._last_loaded: Optional[datetime] = None
+        self._chroma_client = None
+        self._chroma_collection = None
+
+    def _init_chroma(self):
+        """Initialize persistent ChromaDB vector collection (safe fallback if unavailable)."""
+        if self._chroma_collection is not None:
+            return
+        try:
+            import chromadb
+            os.makedirs(settings.CHROMA_PERSIST_DIR, exist_ok=True)
+            self._chroma_client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
+            self._chroma_collection = self._chroma_client.get_or_create_collection(
+                name="fixmate_knowledge",
+                metadata={"hnsw:space": "cosine"},
+            )
+            logger.info(f"✅ ChromaDB initialized at {settings.CHROMA_PERSIST_DIR}")
+        except Exception as e:
+            logger.warning(f"⚠️ ChromaDB unavailable ({e}); using keyword engine only.")
+            self._chroma_client = None
+            self._chroma_collection = None
+
+    def _sync_chroma(self):
+        """Sync current documents into ChromaDB vector store."""
+        self._init_chroma()
+        if self._chroma_collection is None or not self.documents:
+            return
+        try:
+            ids = []
+            docs = []
+            metas = []
+            for d in self.documents:
+                doc_id = str(d.get("id", ""))
+                content = str(d.get("content", "")).strip()
+                if not doc_id or not content:
+                    continue
+                raw_meta = d.get("metadata") or {}
+                clean_meta = {
+                    str(k): str(v) if not isinstance(v, (str, int, float, bool)) else v
+                    for k, v in raw_meta.items()
+                }
+                clean_meta["title"] = str(d.get("title", doc_id))[:200]
+                ids.append(doc_id)
+                docs.append(content[:4000])
+                metas.append(clean_meta)
+
+            # Upsert in batches to avoid SQLite variable limits
+            batch_size = 50
+            for i in range(0, len(ids), batch_size):
+                self._chroma_collection.upsert(
+                    ids=ids[i:i + batch_size],
+                    documents=docs[i:i + batch_size],
+                    metadatas=metas[i:i + batch_size],
+                )
+            logger.info(f"🧠 ChromaDB synced {len(ids)} vectors into 'fixmate_knowledge'")
+        except Exception as e:
+            logger.warning(f"⚠️ ChromaDB sync skipped ({e})")
+
+    def _query_chroma(self, query: str, n_results: int = 5) -> Dict[str, float]:
+        """Return {doc_id: cosine_similarity_0_to_1} from ChromaDB."""
+        if self._chroma_collection is None:
+            return {}
+        try:
+            count = self._chroma_collection.count()
+            if count == 0:
+                return {}
+            res = self._chroma_collection.query(
+                query_texts=[query],
+                n_results=min(n_results, count),
+            )
+            ids_list = (res.get("ids") or [[]])[0]
+            dists_list = (res.get("distances") or [[]])[0]
+            scores = {}
+            for doc_id, dist in zip(ids_list, dists_list):
+                sim = max(0.0, 1.0 - float(dist))
+                scores[str(doc_id)] = sim
+            return scores
+        except Exception as e:
+            logger.warning(f"⚠️ ChromaDB query failed ({e})")
+            return {}
 
     def initialize(self):
-        """Load knowledge base directly from MySQL"""
+        """Load knowledge base directly from MySQL and sync ChromaDB"""
         if self._initialized:
             return
 
-        logger.info("🔄 Initializing Direct Database Knowledge Engine (MySQL)...")
+        logger.info("🔄 Initializing Direct Database + ChromaDB Knowledge Engine...")
         self._load_from_mysql()
+        self._sync_chroma()
         self._initialized = True
-        logger.info(f"✅ Loaded {len(self.documents)} knowledge documents directly from MySQL")
+        logger.info(f"✅ Loaded {len(self.documents)} knowledge documents (MySQL + ChromaDB)")
 
     def _load_from_mysql(self):
         """Fetch all knowledge records from MySQL database"""
@@ -992,10 +1072,36 @@ class DirectDatabaseKnowledgeEngine:
             if score >= 6.0:
                 scored.append((score, doc))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
+        # Hybrid Vector Search: query ChromaDB semantic similarity
+        chroma_sims = self._query_chroma(query, n_results=max(n_results, 6))
+        doc_by_id = {str(d.get("id", "")): d for d in self.documents}
+        scored_ids = set()
+
+        # Boost keyword-matched docs that also have strong vector similarity
+        boosted_scored = []
+        for s, d in scored:
+            did = str(d.get("id", ""))
+            scored_ids.add(did)
+            sim = chroma_sims.get(did, 0.0)
+            if sim > 0.35:
+                s += round(sim * 10.0, 2)
+            boosted_scored.append((s, d))
+
+        # Include pure vector matches from ChromaDB if not already matched
+        for did, sim in chroma_sims.items():
+            if did not in scored_ids and sim >= 0.42 and did in doc_by_id:
+                d = doc_by_id[did]
+                # Skip water emergency doc unless water damage query
+                if d.get("metadata", {}).get("type") == "emergency" and not has_any(
+                    ['roi nuoc', 'vo nuoc', 'vao nuoc', 'dich nuoc', 'bi uot', 'may uot', 'ngam nuoc', 'do nuoc', 'nuoc vao']
+                ):
+                    continue
+                boosted_scored.append((round(sim * 18.0, 2), d))
+
+        boosted_scored.sort(key=lambda x: x[0], reverse=True)
 
         results = []
-        for score, doc in scored[:n_results]:
+        for score, doc in boosted_scored[:n_results]:
             results.append({
                 "content": doc["content"],
                 "title": doc.get("title", ""),
@@ -1029,6 +1135,20 @@ class DirectDatabaseKnowledgeEngine:
             "title": (metadata or {}).get("title", doc_id),
             "metadata": metadata or {"source": "uploaded"}
         })
+        if self._chroma_collection is not None:
+            try:
+                raw_meta = metadata or {"source": "uploaded"}
+                clean_meta = {
+                    str(k): str(v) if not isinstance(v, (str, int, float, bool)) else v
+                    for k, v in raw_meta.items()
+                }
+                self._chroma_collection.upsert(
+                    ids=[str(doc_id)],
+                    documents=[content[:4000]],
+                    metadatas=[clean_meta],
+                )
+            except Exception as ce:
+                logger.warning(f"ChromaDB upsert failed for {doc_id}: {ce}")
         logger.info(f"✅ Added knowledge document: {doc_id}")
 
     def _format_size(self, size_bytes: int) -> str:
@@ -1150,8 +1270,8 @@ class DirectDatabaseKnowledgeEngine:
         }
 
     def reload_all(self):
-        """Reload everything: MySQL database + all document files"""
-        logger.info("🔄 Reloading all knowledge (MySQL + Document Files)...")
+        """Reload everything: MySQL database + all document files + ChromaDB"""
+        logger.info("🔄 Reloading all knowledge (MySQL + Document Files + ChromaDB)...")
         # Preserve user manual upload docs that aren't file-based
         manual_docs = [
             d for d in self.documents
@@ -1159,6 +1279,7 @@ class DirectDatabaseKnowledgeEngine:
         ]
         self._load_from_mysql()
         self.documents.extend(manual_docs)
+        self._sync_chroma()
         logger.info(f"✅ RAG fully re-indexed: {len(self.documents)} total documents")
 
     def reload_db_knowledge(self):
@@ -1176,6 +1297,13 @@ class DirectDatabaseKnowledgeEngine:
         file_chunks_count = sum(1 for d in self.documents if d.get("metadata", {}).get("source") == "document_file")
         files_count = len([f for f in KNOWLEDGE_DOCS_DIR.iterdir() if f.is_file()]) if KNOWLEDGE_DOCS_DIR.exists() else 0
 
+        chroma_count = 0
+        if self._chroma_collection is not None:
+            try:
+                chroma_count = self._chroma_collection.count()
+            except Exception:
+                chroma_count = 0
+
         return {
             "total_documents": len(self.documents),
             "initialized": self._initialized,
@@ -1184,8 +1312,10 @@ class DirectDatabaseKnowledgeEngine:
             "faqs_count": faqs_count,
             "document_files_count": files_count,
             "file_chunks_count": file_chunks_count,
+            "vector_db": "ChromaDB" if self._chroma_collection is not None else "In-Memory Keyword",
+            "chroma_vectors": chroma_count,
             "storage_dir": str(KNOWLEDGE_DOCS_DIR),
-            "source": "MySQL Database + Document Files (Direct)",
+            "source": "MySQL + Document Files + ChromaDB",
             "last_loaded": self._last_loaded.isoformat() if self._last_loaded else None
         }
 
